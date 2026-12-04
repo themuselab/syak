@@ -24,3 +24,14 @@ class SourceIsolationTests(unittest.TestCase):
         row={'unitStartTime':'2026-12-05 12:00:00','isUnitBusinessDay':True,'isUnitSaleDay':True,'stock':None,'bookingCount':0}
         with self.assertRaises(HourlyScheduleUnavailable):
             decode_slots({'data':{'schedule':{'bizItemSchedule':{'hourly':[row]}}}}, '2026-12-05','2026-12-05')
+
+    def test_null_daily_stock_uses_verified_unit_stock_like_booking_ui(self):
+        row={'unitStartTime':'2026-12-05 12:00:00','isUnitBusinessDay':True,'isUnitSaleDay':True,'stock':None,'bookingCount':0,'unitStock':1,'unitBookingCount':0}
+        def decode(r):
+            return decode_slots({'data':{'schedule':{'bizItemSchedule':{'hourly':[r]}}}},'2026-12-05','2026-12-05')
+        self.assertEqual(decode(row),[('2026-12-05','12:00')])
+        self.assertEqual(decode({**row,'unitBookingCount':1}),[])
+        self.assertEqual(decode({**row,'isHoliday':True}),[])
+        self.assertEqual(decode({**row,'stock':1,'occupiedBookingCount':1}),[])
+        with self.assertRaises(HourlyScheduleUnavailable):
+            decode({**row,'unitStock':None})
