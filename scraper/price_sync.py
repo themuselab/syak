@@ -363,7 +363,15 @@ def main():
     for k in ["1만원대", "2만원대", "3만원대", "4만원이상", "미정"]:
         if dist[k]:
             print(f"   {k}: {dist[k]}")
+    return finish_status(budget.restriction_status)
+
+
+def finish_status(restriction_status):
+    if restriction_status is not None:
+        print(f"::error::가격 수집 중 원본 HTTP {restriction_status} 제한 감지. 추가 요청 중단, 기존 가격 보존.")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
