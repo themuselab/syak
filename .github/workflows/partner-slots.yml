@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: '최대 매장 수 (검증 기본 3, 정기 실행 10)'
+        description: '최대 매장 수 (검증 기본 3, 정기 실행 최대 50)'
         default: '3'
 permissions:
   contents: read
@@ -27,6 +27,6 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
-          PARTNER_LIMIT: ${{ inputs.limit || '10' }}
+          PARTNER_LIMIT: ${{ inputs.limit || '50' }}
           PARTNER_BUDGET_SEC: '180'
         run: python scraper/partner_slots.py
