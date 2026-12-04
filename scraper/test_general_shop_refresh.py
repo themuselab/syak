@@ -73,7 +73,7 @@ class OrdinaryShopRefreshTests(unittest.TestCase):
             budget.blocked(error)
             with self.assertRaises(SourcePaused):
                 budget.before('booking')
-        send.assert_called_once_with('/internal/shops/source-backoff',{'status':429,'retryAfterSeconds':120})
+        send.assert_called_once_with('/internal/shops/source-backoff',{'status':429,'retryAfterSeconds':120,'source':'place'})
         status.assert_not_called()
 
     def test_fast_checks_notice_before_changing_empty_snapshot(self):

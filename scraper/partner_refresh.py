@@ -146,7 +146,7 @@ def event_for(shop, deadline=None):
             return {"event_desc": desc, "event_price": price}
         except (ValueError, urllib.error.URLError, TimeoutError) as exc:
             if isinstance(exc, urllib.error.HTTPError):
-                source_gate.record(exc.code, exc.headers.get("Retry-After"))
+                source_gate.record(exc.code, exc.headers.get("Retry-After"), source="booking")
             if attempt or (deadline is not None and time.monotonic() + 2 >= deadline):
                 raise
             report(f"Retrying incomplete event: {shop['id']}")
@@ -177,7 +177,7 @@ def fast():
                     return finish(budget=True)
                 if not shop.get("due"):
                     continue
-                source_gate.check()
+                source_gate.check("booking")
                 observed = stamp()
                 attempted += 1
                 collecting = True
@@ -207,6 +207,10 @@ def fast():
                     unavailable += 1
                     report(f"Hourly calendar unavailable: shop={shop['id']}; no slot write or notification", warning=True)
                 except Exception as exc:
+                    if collecting and isinstance(exc, urllib.error.HTTPError):
+                        source_gate.record(exc.code, exc.headers.get("Retry-After"), source="booking")
+                    if collecting and isinstance(exc, ScheduleAccessRestricted):
+                        source_gate.record(403, source="booking")
                     transient = collecting and (
                         isinstance(exc, (EventPageUnavailable, TimeoutError)) or
                         isinstance(exc, urllib.error.HTTPError) and (exc.code == 429 or exc.code >= 500) or
@@ -310,7 +314,7 @@ async def details():
 
 if __name__ == "__main__":
     try:
-        source_gate.check()
+        source_gate.check("place" if "details" in sys.argv else "booking")
         errors = asyncio.run(details()) if "details" in sys.argv else fast()
     except source_gate.PartnerSourcePaused as exc:
         report("Partner source paused: " + str(exc), warning=True)

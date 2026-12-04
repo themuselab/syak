@@ -16,7 +16,8 @@ def epoch(value):
 
 
 class SourceBudget:
-    def __init__(self, deadline):
+    def __init__(self, deadline, source="place"):
+        self.source = source
         self.deadline = deadline
         self.next_check = 0
         self.leases = {}
@@ -29,7 +30,7 @@ class SourceBudget:
         if time.monotonic() < self.next_check:
             return
         try:
-            state = api_get('/internal/shops/source-backoff')
+            state = api_get('/internal/shops/source-backoff?source=' + self.source)
         except Exception:
             raise RuntimeError('Internal source state unavailable') from None
         if state['manualHold'] or (state['untilAt'] and epoch(state['untilAt']) > time.time()):
@@ -37,6 +38,9 @@ class SourceBudget:
         self.next_check = time.monotonic() + 15
 
     def before(self, source):
+        if source != self.source:
+            self.source = source
+            self.next_check = 0
         gap = 6 if source=='place' else 1
         while True:
             self.check()
@@ -81,7 +85,7 @@ class SourceBudget:
             status,raw=exc.code,(exc.headers or {}).get('Retry-After','')
         else:
             status,raw=403,''
-        data={'status':status}
+        data={'status':status,'source':self.source}
         if raw.isdigit():
             data['retryAfterSeconds']=int(raw)
         elif raw:

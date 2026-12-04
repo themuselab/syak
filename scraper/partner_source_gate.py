@@ -19,16 +19,16 @@ def enabled():
     return os.environ.get("PARTNER_SOURCE_GUARD") == "1"
 
 
-def marker():
-    return Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir()) / "syak-partner-source-held"
+def marker(source="place"):
+    return Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir()) / ("syak-partner-source-held-" + source)
 
 
-def check():
+def check(source="place"):
     if not enabled():
         return
-    if marker().exists():
+    if marker(source).exists():
         raise PartnerSourcePaused("source restriction already observed in this runner")
-    state = api_get("/internal/shops/source-backoff", tries=2)
+    state = api_get("/internal/shops/source-backoff?source=" + source, tries=2)
     if type(state.get("manualHold")) is not bool or "untilAt" not in state:
         raise RuntimeError("Shared source state is unavailable")
     until = datetime.fromisoformat(state["untilAt"].replace("Z","+00:00")) if state["untilAt"] else None
@@ -36,10 +36,10 @@ def check():
         raise PartnerSourcePaused("the shared source restriction is active")
 
 
-def record(status, retry_after=None):
+def record(status, retry_after=None, source="place"):
     if not enabled() or status not in STATUSES:
         return
-    marker().touch(mode=0o600)
+    marker(source).touch(mode=0o600)
     seconds = None
     if retry_after and retry_after.isdecimal():
         seconds = min(2_147_483_647, int(retry_after))
@@ -49,7 +49,7 @@ def record(status, retry_after=None):
                 (parsedate_to_datetime(retry_after)-datetime.now(timezone.utc)).total_seconds())))
         except (ValueError, TypeError, OverflowError):
             pass
-    payload = {"status":status}
+    payload = {"status":status,"source":source}
     if seconds is not None:
         payload["retryAfterSeconds"] = seconds
     api_post("/internal/shops/source-backoff", payload, tries=2)

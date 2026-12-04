@@ -117,7 +117,7 @@ def main():
     parser.add_argument('kind',choices=['slots','metadata'])
     args=parser.parse_args()
     kind=args.kind
-    budget=SourceBudget(time.monotonic()+510)
+    budget=SourceBudget(time.monotonic()+510, source='booking' if kind=='slots' else 'place')
     counts=Counter()
     try:
         budget.check()
