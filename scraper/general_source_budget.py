@@ -23,6 +23,7 @@ class SourceBudget:
         self.leases = {}
         self.last_request = {}
         self.stopped = False
+        self.restriction_status = None
 
     def check(self):
         if self.stopped or time.monotonic() >= self.deadline:
@@ -86,6 +87,7 @@ class SourceBudget:
         else:
             status,raw=403,''
         data={'status':status,'source':self.source}
+        self.restriction_status = status
         if raw.isdigit():
             data['retryAfterSeconds']=int(raw)
         elif raw:
