@@ -34,7 +34,9 @@ BUDGET_SEC = int(ENV.get("BUDGET_SEC", "780"))  # 13분 스크랩 후 저장 (jo
 
 GQL = "https://m.booking.naver.com/graphql?opName=hourlySchedule"
 QUERY = ("query hourlySchedule($scheduleParams: ScheduleParams){schedule(input:$scheduleParams)"
-         "{bizItemSchedule{hourly{unitStartTime bookingCount stock isUnitBusinessDay isUnitSaleDay}}}}")
+         "{bizItemSchedule{hourly{unitStartTime bookingCount occupiedBookingCount stock "
+         "unitStock unitBookingCount minBookingCount maxBookingCount "
+         "isBusinessDay isSaleDay isHoliday isUnitBusinessDay isUnitSaleDay}}}}")
 
 
 def _api_base_key():
@@ -235,6 +237,8 @@ def decode_slots(raw, start=None, end=None):
             raise ValueError("Calendar outside requested date window")
         if not row["isUnitBusinessDay"] or not row["isUnitSaleDay"]:
             continue
+        if row.get("isBusinessDay") is False or row.get("isSaleDay") is False or row.get("isHoliday") is True:
+            continue
         if "stock" not in row or "bookingCount" not in row:
             raise ValueError("Missing schedule capacity")
         stock, booked = row["stock"], row["bookingCount"]
@@ -242,9 +246,26 @@ def decode_slots(raw, start=None, end=None):
             raise ValueError("Unknown booking count")
         if any(v is not None and (type(v) is not int or v < 0) for v in (stock, booked)):
             raise ValueError("Invalid schedule capacity")
-        if stock is None:
+        # Naver's public booking UI uses unit capacity when daily stock is null,
+        # then takes the minimum of daily and unit remaining capacity.
+        unit, unit_booked = row.get("unitStock"), row.get("unitBookingCount")
+        occupied = row.get("occupiedBookingCount") or 0
+        if "unitStock" in row:
+            if type(unit) is not int or type(unit_booked) is not int or unit < 0 or unit_booked < 0:
+                raise HourlyScheduleUnavailable("Unknown unit capacity; previous snapshot preserved")
+            if type(occupied) is not int or occupied < 0:
+                raise ValueError("Invalid occupied capacity")
+            daily_left = unit if stock is None else stock - (booked or 0) - occupied
+            remaining = min(daily_left, unit - unit_booked)
+        elif stock is None:
             raise HourlyScheduleUnavailable("Unknown capacity; previous snapshot preserved")
-        if (booked or 0) >= stock:
+        else:
+            remaining = stock - (booked or 0) - occupied
+        minimum = row.get("minBookingCount") or 1
+        maximum = row.get("maxBookingCount")
+        if type(minimum) is not int or minimum < 0 or (maximum is not None and (type(maximum) is not int or maximum < 0)):
+            raise ValueError("Invalid booking limits")
+        if remaining < max(1, minimum) or (maximum and maximum < minimum):
             continue
         result.append((value[:10], value[11:16]))
     return result
