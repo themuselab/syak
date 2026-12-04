@@ -1,0 +1,32 @@
+name: partner-booking-slots
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '최대 매장 수 (검증 기본 3, 정기 실행 10)'
+        default: '3'
+permissions:
+  contents: read
+concurrency:
+  group: partner-booking-slots
+  cancel-in-progress: false
+jobs:
+  collect:
+    # Must be enabled explicitly after deployment and smoke verification.
+    if: github.event_name == 'workflow_dispatch' || vars.PARTNER_BOOKING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 예약 조회 및 검증된 슬롯 저장
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
+          PARTNER_LIMIT: ${{ inputs.limit || '10' }}
+          PARTNER_BUDGET_SEC: '180'
+        run: python scraper/partner_slots.py

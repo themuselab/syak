@@ -276,7 +276,7 @@ def main():
         budget = min(budget, args.end_epoch - time.time())
     deadline = time.monotonic() + max(budget, 0)
     from general_source_budget import SourceBudget
-    governor = SourceBudget(deadline) if args.published else None
+    governor = SourceBudget(deadline, source="booking") if args.published else None
     run(verified, cautions, args.part, args.parts, args.reports / f'{args.part}.json',
         deadline=deadline, cursor_path=args.cursor, public_version=args.version if args.published else None, governor=governor)
     return 0

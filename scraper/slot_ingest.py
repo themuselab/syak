@@ -242,7 +242,9 @@ def decode_slots(raw, start=None, end=None):
             raise ValueError("Unknown booking count")
         if any(v is not None and (type(v) is not int or v < 0) for v in (stock, booked)):
             raise ValueError("Invalid schedule capacity")
-        if stock is not None and (booked or 0) >= stock:
+        if stock is None:
+            raise HourlyScheduleUnavailable("Unknown capacity; previous snapshot preserved")
+        if (booked or 0) >= stock:
             continue
         result.append((value[:10], value[11:16]))
     return result
@@ -328,7 +330,7 @@ def main():
     end_ymd = (today + timedelta(days=DAYS - 1)).strftime("%Y-%m-%d")
 
     from general_source_budget import SourceBudget, SourcePaused
-    budget = SourceBudget(time.monotonic() + BUDGET_SEC)
+    budget = SourceBudget(time.monotonic() + BUDGET_SEC, source="booking")
     try:
         budget.check()
     except SourcePaused:

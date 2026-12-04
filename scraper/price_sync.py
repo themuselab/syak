@@ -302,6 +302,7 @@ def main():
     now_iso = datetime.now(timezone.utc).isoformat()
     updates, dist = [], Counter()
     ok = blocked = 0
+    paused = None
     t0 = time.time()
     deadline = t0 + BUDGET_SEC
     budget = SourceBudget(time.monotonic()+BUDGET_SEC)
@@ -311,7 +312,8 @@ def main():
             break
         try:
             place = fetch_one(t,budget)
-        except SourcePaused:
+        except SourcePaused as exc:
+            paused = str(exc)
             break
         if place is None:           # 차단/실패 → 도장 안 찍음(다음 런 재시도)
             blocked += 1
@@ -335,7 +337,8 @@ def main():
         tr = tier(p)
         dist[tr] += 1
         ok += 1
-        updates.append({"id": t["id"], "min_price": p, "price_tier": tr, "price_synced_at": now_iso})
+        if p is not None:
+            updates.append({"id": t["id"], "min_price": p, "price_tier": tr, "price_synced_at": now_iso})
 
     # 갱신 (min_price/price_tier + 도장). detail.menus는 v2에서 별도 갱신 예정.
     up = 0
@@ -350,6 +353,8 @@ def main():
             dup += r.get("updated", 0)
         except Exception as e:
             print(f"   ⚠️ 상세 저장 실패: {e}")
+    from collection_report import report_run
+    report_run("가격", targets=len(targets), updated=up, failed=blocked, deferred=len(targets)-ok-blocked, reason=paused, last_success=now_iso if up else None)
     elapsed = time.time() - t0
     print(f"✅ 갱신 {up}곳 | 성공 {ok} 차단/실패 {blocked}(속도제한 {PACE.blocks}) | 최종 간격 {PACE.gap:.2f}s | {elapsed:.0f}초")
     print(f"   실패 종류: {dict(ERRS.most_common())}")
