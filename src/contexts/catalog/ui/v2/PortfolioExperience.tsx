@@ -1,3 +1,4 @@
+import { AvailableSlots } from "./AvailableSlots";
 import { ShopAvatar } from "./ShopAvatar";
 import { RegionOnboarding } from "./RegionOnboarding";
 import { readPortfolioRegion, savePortfolioRegion } from "./portfolioRegion";
@@ -102,6 +103,7 @@ function PhotoDetail({
           </span>
           <Icon name="arrow" />
         </button>
+        <AvailableSlots key={card.shopId} shopId={card.shopId} />
         <h3>이 샵의 다른 디자인</h3>
         <PortfolioGrid
           items={related.items.filter((x) => x.id !== card.id)}

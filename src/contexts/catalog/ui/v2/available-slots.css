@@ -1,0 +1,43 @@
+.v2-available-slots {
+  margin: 24px 0;
+}
+.v2-slot-days {
+  display: flex;
+  gap: 8px;
+}
+.v2-detail .v2-slot-days button {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px;
+  border: 1px solid #495057;
+  border-radius: 12px;
+  color: #dee2e6;
+  background: #343a40;
+}
+.v2-detail .v2-slot-days button[aria-pressed="true"] {
+  border-color: #cf3d70;
+  color: #ff8fb3;
+  background: #cf3d7026;
+}
+.v2-slot-days small {
+  display: block;
+  margin-top: 4px;
+}
+.v2-slot-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.v2-slot-times span {
+  padding: 8px 12px;
+  background: #343a40;
+  color: #f8f9fa;
+  border-radius: 8px;
+}
+.v2-slot-times p,
+.v2-slot-note {
+  color: #adb5bd;
+  font-size: 12px;
+  line-height: 1.6;
+}
