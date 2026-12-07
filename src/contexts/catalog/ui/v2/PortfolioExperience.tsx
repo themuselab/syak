@@ -137,11 +137,8 @@ export default function PortfolioExperience() {
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
   const [regionOpen, setRegionOpen] = useState(false);
-  const [firstRegionVisit, setFirstRegionVisit] = useState(true);
   useEffect(() => {
     const saved = readPortfolioRegion();
-    setFirstRegionVisit(saved === null);
-    setRegionOpen(saved === null);
     if (saved !== null) setFilters((f) => ({ ...f, region: saved }));
   }, []);
   const [sortOpen, setSortOpen] = useState(false);
@@ -495,12 +492,11 @@ export default function PortfolioExperience() {
       {regionOpen && (
         <RegionOnboarding
           selected={filters.region}
-          firstVisit={firstRegionVisit}
+          firstVisit={false}
           onClose={() => setRegionOpen(false)}
           onApply={(region) => {
             savePortfolioRegion(region);
             setFilters((f) => ({ ...f, region }));
-            setFirstRegionVisit(false);
             setRegionOpen(false);
           }}
         />
