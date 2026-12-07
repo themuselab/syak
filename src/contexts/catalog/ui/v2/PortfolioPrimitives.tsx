@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
+import { imageOverscan } from '../../../../shared/consumer/imagePolicy';
 export type V2IconName =
   | "home-outline"
   | "user-solid"
@@ -41,7 +42,7 @@ export function PortfolioTile({
     if (!element) return;
     const visible = new IntersectionObserver(
       ([entry]) => setNear(entry.isIntersecting),
-      { rootMargin: "300px" },
+      { rootMargin: `${imageOverscan()}px` },
     );
     visible.observe(element);
     return () => visible.disconnect();
@@ -130,8 +131,8 @@ export function PortfolioGrid({
           ? parseFloat(getComputedStyle(second).paddingTop) || 0
           : 0,
         descriptions: !element.closest(".v2-detail"),
-        top: viewport.top - bounds.top - 300,
-        bottom: viewport.bottom - bounds.top + 300,
+        top: viewport.top - bounds.top - imageOverscan(),
+        bottom: viewport.bottom - bounds.top + imageOverscan(),
       };
       setLayout((previous) =>
         Object.keys(next).every(

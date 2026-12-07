@@ -1,9 +1,16 @@
-/* Canonical v2 browser tokens. Synced to the independent consumer web repo. */
+/* Generated from shared/theme/tokens.js by scripts/sync-consumer-ui.cjs. */
 :root {
-  --syak-bg:#212529; --syak-panel:#343a40; --syak-input:#495057;
-  --syak-text:#f8f9fa; --syak-muted:#868e96; --syak-primary:#d23e6a;
-  --syak-border:#868e96; --syak-radius:8px;
-  --syak-glass:rgba(33,37,41,.84); --syak-glass-panel:rgba(52,58,64,.84);
-  --syak-glass-border:rgba(255,255,255,.16); --syak-glass-blur:16px;
-  --syak-font:Pretendard,'Pretendard-Regular',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  --syak-bg: #212529;
+  --syak-panel: #343A40;
+  --syak-input: #495057;
+  --syak-text: #F8F9FA;
+  --syak-muted: #868E96;
+  --syak-primary: #d23e6a;
+  --syak-border: #868E96;
+  --syak-radius: 8px;
+  --syak-glass: rgba(33,37,41,.84);
+  --syak-glass-panel: rgba(52,58,64,.84);
+  --syak-glass-border: rgba(255,255,255,.16);
+  --syak-glass-blur: 16px;
+  --syak-font: Pretendard,'Pretendard-Regular',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
 }
