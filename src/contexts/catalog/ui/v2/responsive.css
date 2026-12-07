@@ -1,0 +1,261 @@
+/* Layout follows the available pane, including fold/unfold and split-screen resize. */
+body:has(.portfolio-v2) {
+  min-width: 0;
+}
+.v2-detail {
+  box-sizing: border-box;
+}
+.portfolio-v2 {
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding-top: max(var(--v2-safe-top, 0px), env(safe-area-inset-top, 0px));
+  padding-left: max(var(--v2-safe-left, 0px), env(safe-area-inset-left, 0px));
+  padding-right: max(
+    var(--v2-safe-right, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+}
+.v2-scroll {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  height: auto;
+  padding-bottom: calc(
+    100px +
+      max(28px, var(--v2-safe-bottom, 0px), env(safe-area-inset-bottom, 0px))
+  );
+}
+.v2-brand {
+  min-width: 0;
+}
+.v2-region {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.v2-bell {
+  flex-shrink: 0;
+}
+.v2-grid {
+  --v2-columns: 2;
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+}
+.v2-column {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.v2-tile {
+  min-width: 0;
+  width: 100%;
+}
+/* Only the frame scales. Cover crops the source, never stretches it. */
+.v2-photo,
+.v2-photo-placeholder {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 175.5 / 225;
+  object-fit: cover;
+  object-position: center;
+}
+.v2-card-description {
+  width: 100%;
+}
+.v2-price,
+.v2-treatment {
+  overflow-wrap: anywhere;
+}
+.v2-nav {
+  width: min(
+    440px,
+    calc(
+      100% - 32px - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    )
+  );
+  bottom: max(
+    28px,
+    var(--v2-safe-bottom, 0px),
+    env(safe-area-inset-bottom, 0px)
+  );
+}
+.v2-search {
+  min-width: 0;
+}
+.v2-search input {
+  font-size: 16px;
+}
+.v2-search-previews {
+  display: flex;
+}
+.v2-search-previews > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.v2-search-previews img {
+  object-fit: cover;
+}
+.v2-search-landing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0 16px 24px;
+}
+.v2-search-banner {
+  flex: 0 0 calc(100% - 16px);
+  width: auto;
+  margin: 0 8px 20px;
+}
+.v2-search-section {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0 0 32px;
+}
+.v2-detail {
+  width: 100%;
+  max-width: 720px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: auto;
+  padding-top: max(var(--v2-safe-top, 0px), env(safe-area-inset-top, 0px));
+}
+.v2-detail[open] {
+  display: flex;
+  flex-direction: column;
+}
+.v2-detail-bar {
+  flex: 0 0 56px;
+}
+.v2-detail-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  min-width: 0;
+}
+/* Detail is not a thumbnail: retain the full original photo, including portrait shots. */
+.v2-detail-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  max-height: 65dvh;
+  object-fit: contain;
+  background: #212529;
+}
+.v2-shop-card > img {
+  flex-shrink: 0;
+}
+.v2-shop-card > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.v2-detail footer {
+  position: static;
+  flex: 0 0 auto;
+  height: auto;
+  padding-bottom: max(
+    20px,
+    var(--v2-safe-bottom, 0px),
+    env(safe-area-inset-bottom, 0px)
+  );
+}
+.v2-detail .v2-grid {
+  --v2-columns: 3;
+  padding: 0;
+  gap: 4px;
+}
+.v2-primary {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 299px) {
+  .v2-grid {
+    --v2-columns: 1;
+  }
+  .v2-column:nth-child(even) {
+    padding-top: 0;
+  }
+  .v2-brand {
+    gap: 8px;
+  }
+}
+@container (min-width: 600px) {
+  .v2-grid {
+    --v2-columns: 3;
+    gap: 16px;
+    padding: 0 24px;
+  }
+  .v2-search-landing {
+    gap: 24px;
+    padding: 0 24px 24px;
+  }
+  .v2-search-banner {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    aspect-ratio: 327 / 226;
+    align-self: flex-start;
+  }
+  .v2-search-section {
+    flex: 1 1 calc(50% - 12px);
+    min-width: 0;
+    margin: 0;
+    align-self: flex-start;
+  }
+}
+@container (min-width: 900px) {
+  .v2-grid {
+    --v2-columns: 4;
+  }
+}
+@container (min-width: 1200px) {
+  .v2-grid {
+    --v2-columns: 5;
+  }
+}
+@container (min-width: 1600px) {
+  .v2-grid {
+    --v2-columns: 6;
+  }
+}
+@media (min-width: 760px) and (min-height: 600px) {
+  .v2-detail {
+    width: calc(100% - 48px);
+    height: calc(100dvh - 48px);
+    border-radius: 24px;
+  }
+}
+@media (max-height: 500px) {
+  .v2-nav {
+    bottom: max(
+      8px,
+      var(--v2-safe-bottom, 0px),
+      env(safe-area-inset-bottom, 0px)
+    );
+    height: 56px;
+  }
+  .v2-detail {
+    margin: 0 auto;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .v2-detail-bar {
+    flex-basis: 44px;
+  }
+  .v2-detail footer {
+    padding-top: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Predictable text heights keep virtual rows stable during image decoding. */
+.v2-grid .v2-treatment { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-grid .v2-price { white-space: nowrap; }
