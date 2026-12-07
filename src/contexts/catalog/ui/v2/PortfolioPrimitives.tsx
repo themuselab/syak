@@ -59,7 +59,7 @@ export function PortfolioTile({
           style={{ aspectRatio: ratio }}
           src={portfolioImageUrl(card.imageUrl)}
           alt={`${card.shopName}의 ${card.category} 디자인`}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           onError={() => setFailed(true)}
         />
