@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Member, SavedShop } from "./MemberTabs";
+import type { SavedShop } from "./MemberTabs";
+import { useSession, ensureSession } from '../../../../shared/auth/session';
 
 export type MemberRequest = <T>(path: string, body?: object) => Promise<T>;
 export function useMemberData(request: MemberRequest, enabled: boolean) {
-  const [member, setMember] = useState<Member | null>(null);
+  const {user:member}=useSession();
   const [favorites, setFavorites] = useState<SavedShop[]>([]);
   const [favoriteEnabled, setFavoriteEnabled] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
@@ -14,14 +15,13 @@ export function useMemberData(request: MemberRequest, enabled: boolean) {
     let active = true;
     setLoading(true);
     setError("");
-    setMember(null);
     setFavorites([]);
     setFavoriteEnabled(null);
     (async () => {
       try {
-        const profile = await request<Member>("/users/me");
+        const profile = await ensureSession();
         if (!active) return;
-        setMember(profile);
+        if (!profile) return;
         const [saved, settings] = await Promise.allSettled([
           request<{ favorites: SavedShop[] }>("/favorites"),
           request<{ favoriteEnabled: boolean }>("/notifications/settings"),
@@ -34,7 +34,6 @@ export function useMemberData(request: MemberRequest, enabled: boolean) {
         else setError("알림 설정을 불러오지 못했어요.");
       } catch (error) {
         if (!active) return;
-        setMember(null);
         setFavorites([]);
         setFavoriteEnabled(null);
         if ((error as { status?: number }).status !== 401)
@@ -46,7 +45,7 @@ export function useMemberData(request: MemberRequest, enabled: boolean) {
     return () => {
       active = false;
     };
-  }, [request, enabled, revision]);
+  }, [request, enabled, revision, member?.id]);
   const update = useCallback(
     async (next: boolean) => {
       const settings = await request<{ favoriteEnabled: boolean }>(

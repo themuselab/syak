@@ -21,6 +21,8 @@ import { resolveAttribution } from "../../../../shared/platform/attribution";
 import { isReturningVisitor } from "../../../../shared/platform/visitor";
 import "./portfolio.css";
 import "./responsive.css";
+import { useDetailAccess } from '../../../../shared/auth/useDetailAccess';
+import { appLink } from '../../../../shared/platform/app-link';
 
 const ShopDetail = lazy(() =>
   import("../ShopDetailSheet").then((m) => ({ default: m.ShopDetailSheet })),
@@ -133,6 +135,8 @@ function PhotoDetail({
 }
 
 export default function PortfolioExperience() {
+  const access=useDetailAccess();
+  const {openDetail}=access;
   const [filters, setFilters] = useState<PortfolioFilters>(defaultFilters);
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
@@ -143,9 +147,15 @@ export default function PortfolioExperience() {
   }, []);
   const [sortOpen, setSortOpen] = useState(false);
   const [photo, setPhoto] = useState<PortfolioCard | null>(null);
-  const [shopId, setShopId] = useState<string | null>(() =>
-    new URLSearchParams(location.search).get("shop"),
-  );
+  const [shopId, setShopId] = useState<string | null>(null);
+  const entryHandled=useRef(false);
+  useEffect(()=>{
+    if(access.status==='loading'||entryHandled.current)return;
+    entryHandled.current=true;
+    const params=new URLSearchParams(location.search);const shop=params.get('shop');const photoId=params.get('photo');
+    if(shop) void openDetail(location.href,()=>setShopId(shop));
+    else if(photoId) void openDetail(location.href,()=>{void memberRequest<PortfolioCard>(`/portfolios/${encodeURIComponent(photoId)}`).then(setPhoto).catch(()=>{});});
+  },[access.status,openDetail]);
   const feed = usePortfolioFeed(filters);
   const designs = useSavedDesigns();
   const memberData = useMemberData(memberRequest, tab === "my");
@@ -194,6 +204,7 @@ export default function PortfolioExperience() {
     return () => clearTimeout(timer);
   }, [draft]);
   function selectPhoto(card: PortfolioCard) {
+    void access.openDetail(`/?photo=${encodeURIComponent(card.id)}`,()=>{
     rememberPortfolioCategory(card.category);
     setPhoto(card);
     usecases.analytics.track({
@@ -202,13 +213,16 @@ export default function PortfolioExperience() {
       isPartner: card.isPartner,
       source: "portfolio",
     });
+    });
   }
   function selectShop(id: string) {
+    void access.openDetail(`/?shop=${encodeURIComponent(id)}`,()=>{
     setPhoto(null);
     setShopId(id);
     const url = new URL(location.href);
     url.searchParams.set("shop", id);
     history.pushState({}, "", url);
+    });
   }
   function closeShop() {
     setShopId(null);
@@ -218,15 +232,17 @@ export default function PortfolioExperience() {
   }
   useEffect(() => {
     const onPop = () => {
-      setShopId(new URLSearchParams(location.search).get("shop"));
+      const id=new URLSearchParams(location.search).get("shop");
+      if(id)void openDetail(location.href,()=>setShopId(id));else setShopId(null);
       setPhoto(null);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [openDetail]);
   return (
     <main className="portfolio-v2">
       <div className="v2-scroll" key={tab}>
+        <aside className="consumer-app-banner"><span>마음에 드는 디자인을 샥 앱에서도 만나보세요</span><a href={appLink.url} target="_blank" rel="noopener noreferrer">{appLink.store==='web'?'앱 둘러보기':'앱 설치'}</a></aside>
         {tab === "home" && (
           <header className="v2-header">
             <div className="v2-brand">
@@ -400,9 +416,7 @@ export default function PortfolioExperience() {
             onShop={selectShop}
             onBrowse={browse}
             onAccount={() => {
-              location.href =
-                "https://app.themuselab.kr/" +
-                (memberData.member ? "account" : "login");
+              void access.openDetail(location.href,()=>{location.href='https://app.themuselab.kr/account';});
             }}
             onNotifications={() => {
               location.href = "https://app.themuselab.kr/notifications";
@@ -451,7 +465,8 @@ export default function PortfolioExperience() {
           <V2Icon name={tab === "my" ? "user-solid" : "user"} />
         </button>
       </nav>
-      {photo && (
+      {access.loginView}
+      {photo && access.user && (
         <PhotoDetail
           key={photo.id}
           card={photo}
@@ -463,7 +478,7 @@ export default function PortfolioExperience() {
           onSelect={selectPhoto}
         />
       )}
-      {shopId && (
+      {shopId && access.user && (
         <Suspense
           fallback={
             <div className="v2-overlay-loading">

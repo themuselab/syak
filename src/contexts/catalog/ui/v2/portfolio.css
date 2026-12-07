@@ -1,10 +1,11 @@
+@import '../../../../shared/consumer/tokens.css';
 .portfolio-v2 {
-  --v2-bg: #212529;
-  --v2-panel: #343a40;
-  --v2-input: #495057;
-  --v2-text: #f8f9fa;
-  --v2-muted: #868e96;
-  --v2-pink: #d23e6a;
+  --v2-bg: var(--syak-bg);
+  --v2-panel: var(--syak-panel);
+  --v2-input: var(--syak-input);
+  --v2-text: var(--syak-text);
+  --v2-muted: var(--syak-muted);
+  --v2-pink: var(--syak-primary);
   height: 100dvh;
   background: var(--v2-bg);
   color: var(--v2-text);
@@ -268,10 +269,10 @@
   height: 170px;
 }
 .v2-detail {
-  --v2-bg: #212529;
-  --v2-panel: #343a40;
-  --v2-muted: #868e96;
-  --v2-pink: #d23e6a;
+  --v2-bg: var(--syak-bg);
+  --v2-panel: var(--syak-panel);
+  --v2-muted: var(--syak-muted);
+  --v2-pink: var(--syak-primary);
   border: 0;
   padding: 0;
   margin: 0 auto;
@@ -896,3 +897,8 @@
   font-size: 11px;
   line-height: 16px;
 }
+
+@supports (backdrop-filter: blur(1px)) {
+ .v2-header, .v2-nav {background:var(--syak-glass);backdrop-filter:blur(var(--syak-glass-blur));-webkit-backdrop-filter:blur(var(--syak-glass-blur));border-color:var(--syak-glass-border);}
+}
+@media (prefers-reduced-transparency: reduce) {.v2-header,.v2-nav {background:var(--syak-bg);backdrop-filter:none;-webkit-backdrop-filter:none;}}
