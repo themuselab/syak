@@ -1,6 +1,6 @@
 export interface PortfolioCard {
   id: string; shopId: string; shopName: string; region: string; category: string;
-  imageUrl: string; sourceUrl: string; archivedAt: string;
+  imageUrl: string; thumbnailUrl?: string; sourceUrl: string; archivedAt: string;
   shopImageUrl?: string | null; shopMinPrice: number | null; isPartner: boolean;
   treatmentName: string | null; treatmentPrice: number | null; tags: string[];
 }

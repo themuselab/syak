@@ -57,7 +57,7 @@ export function PortfolioTile({
         <img
           className="v2-photo"
           style={{ aspectRatio: ratio }}
-          src={portfolioImageUrl(card.imageUrl)}
+          src={portfolioImageUrl(card.thumbnailUrl || card.imageUrl)}
           alt={`${card.shopName}의 ${card.category} 디자인`}
           loading="eager"
           decoding="async"
@@ -236,7 +236,7 @@ export function LoadMore({
       ([entry]) => {
         if (entry.isIntersecting) onMore();
       },
-      { rootMargin: "500px" },
+      { rootMargin: "1000px" },
     );
     observer.observe(target.current);
     return () => observer.disconnect();

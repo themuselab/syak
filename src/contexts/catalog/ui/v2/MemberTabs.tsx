@@ -311,7 +311,7 @@ export function MyTab(props: MemberTabProps) {
                 {props.saved.slice(0, 4).map((card) => (
                   <img
                     key={card.id}
-                    src={portfolioImageUrl(card.imageUrl)}
+                    src={portfolioImageUrl(card.thumbnailUrl || card.imageUrl)}
                     alt=""
                   />
                 ))}

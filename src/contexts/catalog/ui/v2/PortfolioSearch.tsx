@@ -34,7 +34,7 @@ function SearchSection({
             aria-label={`${card.shopName} 디자인 보기`}
           >
             <img
-              src={portfolioImageUrl(card.imageUrl)}
+              src={portfolioImageUrl(card.thumbnailUrl || card.imageUrl)}
               alt={`${card.shopName} ${card.category}`}
               loading="lazy"
             />
