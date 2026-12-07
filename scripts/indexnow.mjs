@@ -10,7 +10,7 @@
 // SITE=https://owner.themuselab.kr 로 사장님 사이트도 보낼 수 있다(같은 키 파일을 그 사이트에도 둠).
 const SITE = process.env.SITE || 'https://www.themuselab.kr';
 const KEY = '359facb1228d0ec685d3e8d9334cf493';
-const ENDPOINT = 'https://api.indexnow.org/indexnow';
+const ENDPOINT = 'https://searchadvisor.naver.com/indexnow';
 const keyResponse = await fetch(`${SITE}/${KEY}.txt`, {signal:AbortSignal.timeout(30000)});
 if (!keyResponse.ok || (await keyResponse.text()).trim() !== KEY) throw new Error('IndexNow key file verification failed');
 

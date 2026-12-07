@@ -33,7 +33,7 @@
 
 1. 데이터 생성 후 `node --test scripts/seo-navigation.test.mjs scripts/seo-contract.test.mjs` 실행.
 2. 웹 빌드·배포가 끝난 뒤 운영 URL과 사이트맵 확인.
-3. `node scripts/indexnow.mjs` 실행. 공개 키 파일을 먼저 검증하고 동일 호스트의 사이트맵 URL만 중복 제거하여 최대 10,000개씩 공식 IndexNow 엔드포인트에 전송한다.
+3. `node scripts/indexnow.mjs` 실행. 공개 키 파일을 먼저 검증하고 동일 호스트의 사이트맵 URL만 중복 제거하여 최대 10,000개씩 네이버 IndexNow 엔드포인트에 전송한다.
 4. HTTP 200은 접수, 202는 키 확인 대기다. 색인 완료로 보고하지 않는다. 반복 제출로 순위를 높일 수 없으므로 콘텐츠 변경 후에만 실행한다.
 
 ## 성과 확인
@@ -46,3 +46,11 @@
 - 핵심 KPI는 파트너샵 상세 유입과 네이버 이동이다. 예약 완료는 샥에서 확인되지 않으므로 추정 클릭을 실제 예약 완료로 표시하지 않는다.
 
 공식 참고: [Google AI 검색 안내](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), [IndexNow 프로토콜](https://www.indexnow.org/documentation).
+
+## 적용 확인 기록
+
+- 2026-12-08 운영 RDS 재집계: 지역 페이지 962개, 업종 허브 8개. 사이트맵은 홈·출처 안내를 포함해 972개 URL.
+- 2026-12-08 08:50 KST 네이버 IndexNow에 972개 URL 제출, HTTP 200 접수. 색인 완료 판정은 아니다.
+- 공용 api.indexnow.org는 SiteVerificationNotCompleted(403)를 반환하여, 기존에 사용하던 네이버 엔드포인트로 제출했다.
+- 전체 로컬 렌더 계약 검사, 타입 검사, 린트(기존 경고 1개), 웹 빌드 및 GitHub CI 통과. 운영 대표 업종·사이트맵·출처 문서 HTTP 200, 없는 지역 404 확인.
+- 테스트 PC에서 Googlebot/OAI-SearchBot 이름의 요청은 200, PerplexityBot 이름의 요청은 Cloudflare 403. User-Agent 모방 결과만으로 실제 검증된 크롤러의 접근 여부를 확정할 수 없으므로 Cloudflare 설정을 별도로 확인해야 한다.
