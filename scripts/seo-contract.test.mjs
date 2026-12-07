@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import handler from '../api/seo.js';
+import sitemap from '../api/sitemap.js';
+import {categories, pages, jsonLd, modifiedAt, observedAt} from '../api/_seo-data.js';
+import {slugFor} from '../api/_romanize.js';
+function render(query, fn=handler) {const result={headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};fn({query},result);return result;}
+test('every listed page has matching canonical, visible FAQ and parseable safe structured data',()=>{
+  const urls=new Set();
+  for(const [cat,c] of Object.entries(categories))for(const [region,entry] of Object.entries(c.data)) {
+    const url=`https://www.themuselab.kr/${cat}/${slugFor(region)}/`;
+    assert.ok(!urls.has(url));urls.add(url);
+    const {body,statusCode}=render({cat,gu:slugFor(region)});assert.equal(statusCode,200);
+    assert.ok(body.includes(`rel="canonical" href="${url}"`));assert.equal([...body.matchAll(/<h1>/g)].length,1);
+    assert.ok(!body.includes('오늘 예약 가능'));assert.ok(!body.includes('1차 데이터'));
+    const schemas=[...body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
+    assert.equal(schemas.find(s=>s['@type']==='ItemList').numberOfItems,entry.shops.length);
+    assert.equal(schemas.find(s=>s['@type']==='CollectionPage').dateModified,modifiedAt(entry));
+    for(const q of schemas.find(s=>s['@type']==='FAQPage').mainEntity)assert.ok(body.includes(q.acceptedAnswer.text));
+    assert.ok(!schemas.some(s=>s['@type']==='OfferCatalog'));
+  }
+  const xml=render({},sitemap).body;assert.equal([...xml.matchAll(/<loc>/g)].length,pages().length);
+  for(const url of urls)assert.ok(xml.includes(`<loc>${url}</loc>`));
+});
+test('unknown paths are 404; Korean legacy routes preserve a permanent redirect',()=>{
+  assert.equal(render({cat:'nail',gu:'not-a-region'}).statusCode,404);
+  assert.equal(render({cat:'invalid'}).statusCode,404);
+  const redirect=render({cat:'nail',gu:'강남구'});assert.equal(redirect.statusCode,301);assert.equal(redirect.headers.Location,'/nail/gangnam/');
+});
+test('structured data cannot close script tags; snapshot dates do not follow request time',()=>{
+  const input={name:'</script><script>alert(1)</script>'};const safe=jsonLd(input);
+  assert.ok(!safe.includes('<'));assert.deepEqual(JSON.parse(safe),input);
+  assert.equal(observedAt({generatedAt:'invalid'}),null);
+  assert.equal(modifiedAt({updatedAt:'2026-01-01'}),'2026-12-07T15:00:00.000Z');
+});

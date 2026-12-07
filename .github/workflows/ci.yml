@@ -25,6 +25,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Validate public SEO pages and links
+        run: node --test scripts/seo-navigation.test.mjs scripts/seo-contract.test.mjs
+
       - name: Build
         run: npm run build
         env:

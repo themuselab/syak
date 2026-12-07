@@ -8,6 +8,7 @@
 실행: python seo_generate.py   (scraper/.env 의 API_BASE_URL, INTERNAL_API_KEY 사용)
 """
 import json, os, sys, urllib.request, urllib.parse
+from datetime import datetime, timezone
 from collections import defaultdict
 from pathlib import Path
 
@@ -139,6 +140,9 @@ def pop_menus(shops):
 
 
 def main():
+    generated_at = datetime.now(timezone.utc).isoformat()
+    previous_path = API / "regions.json"
+    previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.exists() else {}
     cats_ko = ",".join(CATEGORIES.keys())
     resp = api(f"/internal/shops/seo?categories={urllib.parse.quote(cats_ko)}&topn={TOP_N}")
     rows = resp.get("shops", [])
@@ -188,7 +192,13 @@ def main():
         print(f"  ✓ {ko}({cat}): {len(order)}지역{' +생활권 '+str(len(saeng)) if saeng else ''}")
 
     API.mkdir(parents=True, exist_ok=True)
-    out = {"site": SITE, "categories": categories_out}
+    for cat, category in categories_out.items():
+        for region, entry in category["data"].items():
+            old = previous.get("categories", {}).get(cat, {}).get("data", {}).get(region, {})
+            old_content = {k: v for k, v in old.items() if k not in ("generatedAt", "updatedAt")}
+            entry["updatedAt"] = old.get("updatedAt", generated_at) if old_content == entry else generated_at
+            entry["generatedAt"] = generated_at
+    out = {"site": SITE, "generatedAt": generated_at, "updatedAt": max((e["updatedAt"] for c in categories_out.values() for e in c["data"].values()), default=generated_at), "categories": categories_out}
     (API / "regions.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 

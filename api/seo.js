@@ -4,15 +4,10 @@
 //  - 자동 리다이렉트 없음(콘텐츠 우선). CTA로 앱 진입(유입 퍼널).
 //  - GA4(gtag) + seo_landing/seo_cta_click 이벤트. AI 답변엔진(GEO) 인용 구조.
 // 데이터: api/regions.json (scraper/seo_generate.py 가 RDS에서 생성).
-import { readFileSync } from "node:fs";
+import { categories as CATS, SITE, jsonLd, observedAt, modifiedAt } from "./_seo-data.js";
 import { slugFor } from "./_romanize.js";
 import { CATEGORIES } from "./_categories.js";
 
-const regions = JSON.parse(
-  readFileSync(new URL("./regions.json", import.meta.url), "utf-8")
-);
-const SITE = regions.site;
-const CATS = regions.categories || {};
 const GA_ID = "G-Q0WLLSMTXM";
 // 앱 유입: iOS 앱스토어(출시됨). 안드로이드는 Play 비공개 테스트 중이라 공개 링크 없음 → 버튼 숨김.
 const IOS_APP_ID = "6807780736";
@@ -28,14 +23,7 @@ const slugOf = (gu) => slugFor(gu);
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ESC[c]);
-const won = (p) => (p ? `${Number(p).toLocaleString("en-US")}원` : null);
-// 받침 유무로 은/는 조사 (마사지·피부관리·반영구는 모음 끝 → '는')
-function eunNeun(w) {
-  const c = w.charCodeAt(w.length - 1);
-  const batchim = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
-  return w + (batchim ? "은" : "는");
-}
-
+const won = (p) => (Number.isFinite(Number(p)) && Number(p) > 0 ? `${Number(p).toLocaleString("ko-KR")}원` : null);
 // 앱(지역 필터) 딥링크. 같은 도메인이라 utm 미부착(GA4 세션 왜곡 방지) →
 // 퍼널은 이벤트 seo_landing/seo_cta_click + landing_page 차원으로.
 function deepLink(linkGu, cat, gu, shopId) {
@@ -45,7 +33,7 @@ function deepLink(linkGu, cat, gu, shopId) {
 }
 function cta(linkGu, cat, gu, placement, cls, label) {
   const href = deepLink(linkGu, cat, gu);
-  const on = `window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${JSON.stringify(gu)},region_slug:${JSON.stringify(slugOf(gu))},placement:'${placement}'})`;
+  const on = `window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${jsonLd(gu)},region_slug:${jsonLd(slugOf(gu))},placement:'${placement}'})`;
   return `<a class="${cls}" href="${href}" onclick="${esc(on)}">${label}</a>`;
 }
 
@@ -57,26 +45,13 @@ function appStoreUrl(campaign) {
 // 앱 설치 유도 — 클릭은 GA4 app_install_click(store·placement·category·region)로 잡아 디코 리포트에 집계.
 // 안드로이드 기기에선 숨김(공개 스토어 링크 없음). iOS 사파리는 상단 스마트 앱 배너도 함께 뜬다.
 function appBlock(cat, region, slug, placement) {
-  const on = `window.syakTrack('event','app_install_click',{store:'ios',category:'${cat}',region:${JSON.stringify(region)},region_slug:${JSON.stringify(slug)},placement:'${placement}'})`;
+  const on = `window.syakTrack('event','app_install_click',{store:'ios',category:'${cat}',region:${jsonLd(region)},region_slug:${jsonLd(slug)},placement:'${placement}'})`;
   return `<div class="app" data-app>` +
-    `<div class="app-t"><b>샥 앱으로 빈자리 알림 받기</b><span>즐겨찾은 샵에 빈자리가 생기면 바로 알려드려요</span></div>` +
+    `<div class="app-t"><b>마음에 드는 디자인을 샥 앱에서</b><span>iPhone 앱에서 사진과 샵을 둘러보세요</span></div>` +
     `<a class="app-b" href="${appStoreUrl(`seo-${cat}-${slug}`)}" target="_blank" rel="noopener" onclick="${esc(on)}">` +
     `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>` +
     `App Store에서 받기</a></div>`;
 }
-// 사장님 유입: 이 페이지를 검색해 들어온 매장 사장님 → 사장님 사이트 업종별 노쇼·빈자리 가이드.
-// 다른 도메인(owner.)이라 utm으로 출처를 남긴다(같은 도메인 앱 CTA와 달리 세션 왜곡 문제 없음).
-function ownerBlock(cat, region, slug, placement) {
-  const place = CATEGORIES[cat].place;
-  const q = new URLSearchParams({ utm_source: "syak_web", utm_medium: "referral", utm_campaign: "seo_owner", utm_content: `${cat}-${slug}` });
-  const on = `window.syakTrack('event','seo_owner_click',{category:'${cat}',region:${JSON.stringify(region)},region_slug:${JSON.stringify(slug)},placement:'${placement}'})`;
-  return `<a class="owner" href="https://owner.themuselab.kr/guide/${cat}/?${q}" onclick="${esc(on)}">` +
-    `<b>${esc(region === "전국" ? place : `${region} ${place}`)} 사장님, 노쇼 난 자리 그냥 비워두시나요?</b>` +
-    `<span>취소석 30초 등록 → ${esc(region === "전국" ? "근처" : region)}에서 ${esc(place)} 찾는 손님에게 바로 알림 →</span></a>`;
-}
-const OWNER_CSS = `.owner{display:block;border:1px solid #ececf0;border-radius:14px;padding:13px 15px;margin:26px 0 0;text-decoration:none;color:inherit}` +
-  `.owner b{display:block;font-size:14px;color:#333}.owner span{display:block;font-size:13px;color:#ec4899;margin-top:2px}`;
-
 // 안드로이드면 앱 블록 숨김(스크립트 꺼져 있으면 그냥 보임 — 무해)
 const APP_HIDE_ANDROID = `<script>if(/Android/i.test(navigator.userAgent))document.querySelectorAll('[data-app]').forEach(function(e){e.style.display='none'})</script>`;
 const APP_BANNER_META = `<meta name="apple-itunes-app" content="app-id=${IOS_APP_ID}">`;
@@ -92,11 +67,9 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   const lg = entry.linkGu || gu;
   const sl = slugOf(gu);
   const n = shops.length;
-  const today = shops.filter((s) => s.today).length;
-  const deal = shops.filter((s) => s.ev || s.fv).length;
-  const prices = shops.map((s) => s.min).filter(Boolean).sort((a, b) => a - b);
+  const prices = shops.map((s) => Number(s.min)).filter(p => Number.isFinite(p) && p > 0).sort((a, b) => a - b);
   const low = prices.length ? won(prices[0]) : "—";
-  const mid = prices.length ? won(prices[Math.floor(prices.length / 2)]) : "—";
+  const mid = prices.length ? won((prices[Math.floor((prices.length - 1) / 2)] + prices[Math.floor(prices.length / 2)]) / 2) : "—";
 
   // 가격대 분포(실 데이터) — 유니크 콘텐츠
   const BANDS = ["1만원대", "2만원대", "3만원대", "4만원이상"];
@@ -110,20 +83,13 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   // 지역 인기·대표 시술(실제 메뉴 가격)
   const pop = entry.pop || [];
   const popHtml = pop.length
-    ? `<h2>${esc(gu)} ${esc(place)} 인기·대표 시술 가격</h2>` +
+    ? `<h2>${esc(gu)} ${esc(place)} 등록 메뉴 가격 예시</h2>` +
       `<ul class="menus">${pop.map((m) => `<li><span>${esc(m.n)}</span><b>${esc(won(m.p))}~</b></li>`).join("")}</ul>`
     : "";
 
-  // CTR 훅킹 — 안 변하는 실사실만(원칙#2). today(오늘 N곳)·n(top-40 상한)은 고정 스냅샷이라
-  // 메타에 안 씀(사실과 어긋날 소지). 최저가(데이터 기반)+"당일 예약"(제품 기능, 항상 참)으로 소구.
-  // 제목 ≤60·설명 ~150자. 페이지마다 지역·가격이 달라 고유.
-  const priceTitle = low !== "—" ? `최저 ${low} · ` : "";
-  const title = `${gu} ${place} ${priceTitle}당일 예약 가격비교 | 샥`;
-  const priceDesc = low !== "—" ? ` 최저 ${low}부터,` : "";
-  const dealDesc = deal > 0 ? ` 첫방문·할인 ${deal}곳.` : "";
-  const desc =
-    `${gu} ${place} 가격 한눈에 비교 —${priceDesc}${dealDesc} 지금 예약 빈자리 있는 곳을 샥에서 실시간 확인하고 안 기다리고 바로 예약하세요.`
-      .replace(/\s+/g, " ");
+  // Snapshot facts only: no live booking guarantee in search snippets.
+  const title = `${gu} ${place} 사진·가격 비교와 예약 확인 | 샥`;
+  const desc = `${gu} ${place} ${n}곳의 사진·주소·등록가격을 비교하세요. ${low !== "—" ? `소개 매장 중 샵 기준 최저 ${low}. ` : ""}샥에서 디자인을 둘러보고 로그인 후 네이버 예약으로 이동하세요.`;
   const url = `${SITE}/${cat}/${sl}/`;
 
   // 사진 캐러셀 — 실제 매장 사진(앞쪽 최대 8곳). 이미지 alt에 "지역 업종 상호"를 넣어 이미지 검색·
@@ -135,11 +101,11 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
       `<ul class="car" aria-label="${esc(gu)} ${esc(place)} 매장 사진">` +
       withPhoto.map((s, i) =>
         `<li><a href="${deepLink(lg, cat, gu, s.id)}" rel="nofollow" ` +
-          `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${JSON.stringify(gu)},placement:'carousel'})`)}">` +
+          `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${jsonLd(gu)},placement:'carousel'})`)}">` +
           `<img src="${esc(s.ph)}" alt="${esc(`${gu} ${place} ${s.name}`)}" width="150" height="150"` +
-          `${i < 2 ? "" : ' loading="lazy"'} decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/fallback.png'">` +
+          `${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/fallback.png'">` +
           `<span class="cn">${esc(s.name)}</span>` +
-          `<span class="cm">${esc(won(s.min) ? `${won(s.min)}~` : s.tier || "")}${s.today ? " · <em>오늘 예약</em>" : ""}</span>` +
+          `<span class="cm">${esc(won(s.min) ? `${won(s.min)}~` : s.tier || "")}</span>` +
         `</a></li>`).join("") +
       `</ul>`
     : "";
@@ -148,25 +114,25 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   const itemsLd = [];
   shops.forEach((s, i) => {
     const badges = [];
-    if (s.today) badges.push('<span class="b green">오늘 예약 가능</span>');
-    if (s.ev) badges.push('<span class="b pink">할인·이벤트</span>');
-    if (s.fv) badges.push('<span class="b pink">첫방문 할인</span>');
-    const price = won(s.min) || "가격문의";
+
+    if (s.ev) badges.push('<span class="b pink">수집된 이벤트 정보</span>');
+    if (s.fv) badges.push('<span class="b pink">첫방문 조건 확인</span>');
+    const price = won(s.min) ? `샵 기준 ${won(s.min)}부터` : "가격 확인 필요";
     const rv = s.rv ? ` · 리뷰 ${Number(s.rv).toLocaleString("en-US")}` : "";
     const menuLine = s.m ? `<div class="mn">${esc(s.m.n)} ${esc(won(s.m.p))}~</div>` : "";
     const roadLine = s.road ? `<div class="rd">📍 ${esc(s.road)}</div>` : "";
     cards.push(
       `<li class="card"><a href="${deepLink(lg, cat, gu, s.id)}" rel="nofollow" ` +
-        `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${JSON.stringify(gu)},placement:'card'})`)}">` +
+        `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${jsonLd(gu)},placement:'card'})`)}">` +
         `<div class="nm">${esc(s.name)}</div>` +
-        `<div class="meta">${esc(s.tier || "")} · ${esc(price)}~${rv}</div>` +
+        `<div class="meta">${esc(s.tier || "")} · ${esc(price)}${rv}</div>` +
         menuLine + roadLine +
         `<div class="badges">${badges.join("")}</div></a></li>`
     );
     itemsLd.push({
       "@type": "ListItem", position: i + 1,
       item: {
-        "@type": "BeautySalon", name: s.name, areaServed: gu,
+        "@type": "LocalBusiness", "@id": `${SITE}/#shop-${s.id}`, name: s.name, areaServed: gu, url: deepLink(lg, cat, gu, s.id),
         ...(s.ph ? { image: s.ph } : {}),
         ...(s.road ? { address: { "@type": "PostalAddress", streetAddress: s.road, addressCountry: "KR" } } : {}),
         ...(s.min ? { priceRange: `${won(s.min)}~` } : {}),
@@ -176,7 +142,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
 
   const ld = {
     "@context": "https://schema.org", "@type": "ItemList",
-    name: `${gu} ${place}`, numberOfItems: n, itemListElement: itemsLd,
+    "@id": `${url}#shops`, name: `${gu} ${place} 소개 목록`, itemListOrder: "https://schema.org/ItemListUnordered", numberOfItems: n, itemListElement: itemsLd,
   };
   const bcLd = {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
@@ -187,13 +153,15 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     ],
   };
 
+  const priceAnswer = prices.length
+    ? `소개된 ${n}곳 중 가격이 있는 ${prices.length}곳의 샵별 최저 등록가격은 ${low}부터이고, 그 값들의 중앙값은 ${mid}입니다. 동일 시술의 평균 가격이나 사진 속 디자인의 확정 견적은 아닙니다.`
+    : "비교 가능한 등록가격이 부족합니다. 매장 상세와 네이버 예약에서 원하는 시술의 가격을 확인해 주세요.";
   const faqs = [
-    [`${gu} ${place} 당일 예약 가능한가요?`,
-      `네, 가능합니다. 샥(syak)에서 ${gu} ${place}의 실시간 빈자리를 확인하고 당일 예약할 수 있어요. 오늘 예약 가능한 곳은 현재 ${today}곳입니다. (${freshLabel} 기준)`],
-    [`${gu} ${place} 가격은 얼마인가요?`,
-      `${gu} ${eunNeun(place)} 최저 ${low}부터 시작합니다. 중앙값은 약 ${mid}이며, 첫방문 할인이나 이벤트를 진행하는 곳도 ${deal}곳 있어요.`],
-    ["예약 빈자리를 어떻게 확인하나요?",
-      `샥 앱·웹에서 시간·지역·분야로 필터하면 지금 예약 가능한 ${label} 매장만 지도에 표시됩니다. 리뷰·사진·가격을 보고 바로 예약하세요.`],
+    [`${gu} ${place} 가격은 얼마인가요?`, priceAnswer],
+    [`${gu} ${place} 당일 예약은 어떻게 확인하나요?`, "샵 상세의 빈자리 정보를 참고하고 네이버 예약에서 시술·담당자·시간을 다시 확인하세요. 수집 시차가 있어 표시된 시간이 예약 가능 여부를 보장하지는 않습니다."],
+    ["사진을 보고 같은 샵을 예약할 수 있나요?", "사진이나 매장 이름을 선택하면 로그인 후 해당 샵 상세를 볼 수 있어요. 네이버 예약 버튼으로 이동해 예약하세요. 버튼 클릭은 예약 완료를 뜻하지 않습니다."],
+    ["사진 속 시술도 표시된 최저가격으로 받을 수 있나요?", "표시 가격은 샵 기준 최저 등록가격입니다. 사진별 시술 견적과 연결되어 있지 않으며 제거·길이·추가 옵션 등에 따라 달라질 수 있어요."],
+    ["목록은 인기 순위인가요?", "수집된 매장 중 일부를 소개하는 목록으로 지역 전체 매장 수나 인기 순위가 아닙니다. 일반샵과 파트너샵이 함께 포함될 수 있어요."],
   ];
   const faqLd = {
     "@context": "https://schema.org", "@type": "FAQPage",
@@ -203,10 +171,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   };
   const faqHtml = faqs.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join("");
 
-  const tldr =
-    `<p class="tldr"><b>요약(${esc(freshLabel)} 기준):</b> ${esc(gu)} ${esc(eunNeun(place))} <b>최저 ${esc(low)}</b>부터 시작하고, ` +
-    `대표가격 중앙값은 약 ${esc(mid)}입니다. 현재 모은 <b>${n}곳</b> 중 <b>오늘 예약 가능 ${today}곳</b>, ` +
-    `<b>할인·첫방문 이벤트 ${deal}곳</b>. 실시간 빈자리는 <b>샥(syak)</b>에서 바로 확인하고 당일 예약할 수 있습니다.</p>`;
+  const tldr = `<section class="tldr" aria-labelledby="quick-answer"><h2 id="quick-answer">${esc(gu)} ${esc(place)} 선택 전 알아둘 점</h2><p>${esc(priceAnswer)}</p><p>사진과 주소로 매장을 비교하고, 최종 가격·예약 가능한 시간은 네이버 예약에서 확인하세요.</p></section>`;
 
   // 같은 카테고리 다른 지역 내부링크
   const linkTargets = (entry.nearby && entry.nearby.length)
@@ -224,27 +189,18 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     .join(" · ");
 
   const pageLd = {
-    "@context": "https://schema.org", "@type": "WebPage",
+    "@context": "https://schema.org", "@type": "CollectionPage", "@id": url,
     name: title, url, inLanguage: "ko-KR", dateModified: nowIso, description: desc,
-    speakable: { "@type": "SpeakableSpecification", cssSelector: [".tldr", ".faq"] },
-    isPartOf: { "@type": "WebSite", name: "샥", url: `${SITE}/` },
+    mainEntity: { "@id": `${url}#shops` }, citation: `${SITE}/about-data.html`,
+    publisher: { "@type": "Organization", "@id": `${SITE}/#organization`, name: "뮤즈랩", url: SITE, email: "contact@themuselab.kr" },
+    isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], url: `${SITE}/` },
   };
-  const offerLd = pop.length ? {
-    "@context": "https://schema.org", "@type": "OfferCatalog", name: `${gu} ${place} 시술 가격`,
-    itemListElement: pop.map((m) => ({
-      "@type": "Offer", priceCurrency: "KRW", price: m.p,
-      itemOffered: { "@type": "Service", name: m.n, areaServed: gu },
-    })),
-  } : null;
-  const offerScript = offerLd
-    ? `<script type="application/ld+json">${JSON.stringify(offerLd)}</script>` : "";
-
   const gaSnippet =
     `<script type="module" src="/assets/analytics.js"></script><script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>` +
     `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)};window.syakQueue=[];window.syakTrack=function(c,n,p){if(window.syakQueue.length<128)window.syakQueue.push([n,p])};` +
     `gtag('js',new Date());gtag('config','${GA_ID}');` +
     `window.syakTrack('event','seo_landing',{page_type:'seo_geo',category:'${cat}',` +
-    `region:${JSON.stringify(gu)},region_slug:${JSON.stringify(sl)},shop_count:${n},today_open:${today}});</script>`;
+    `region:${jsonLd(gu)},region_slug:${jsonLd(sl)},shop_count:${n}});</script>`;
 
   return `<!doctype html>
 <html lang="ko">
@@ -271,11 +227,11 @@ ${APP_BANNER_META}
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
 ${gaSnippet}
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
-<script type="application/ld+json">${JSON.stringify(bcLd)}</script>
-<script type="application/ld+json">${JSON.stringify(faqLd)}</script>
-<script type="application/ld+json">${JSON.stringify(pageLd)}</script>
-${offerScript}
+<script type="application/ld+json">${jsonLd(ld)}</script>
+<script type="application/ld+json">${jsonLd(bcLd)}</script>
+<script type="application/ld+json">${jsonLd(faqLd)}</script>
+<script type="application/ld+json">${jsonLd(pageLd)}</script>
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;color:#222;background:#fff;line-height:1.5}
 .wrap{max-width:680px;margin:0 auto;padding:20px 16px 60px}
@@ -299,39 +255,39 @@ ul{list-style:none;padding:0;margin:0}.card{border-top:1px solid #f1f1f3}.card a
 .fresh{font-size:12px;color:#b9739a;margin:2px 0 0}
 .src{font-size:12px;color:#aaa;margin:18px 0 0;line-height:1.7}
 footer{margin-top:30px;font-size:12px;color:#aaa}
-${OWNER_CSS}
 .car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -16px 0;padding:4px 16px 10px;scroll-padding-left:16px;-webkit-overflow-scrolling:touch}
 .car li{flex:0 0 150px;scroll-snap-align:start}.car a{display:block;text-decoration:none;color:inherit}
 .car img{display:block;width:150px;height:150px;object-fit:cover;border-radius:12px;background:#f4f4f5}
 .cn{display:block;font-size:13px;font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm{display:block;font-size:12px;color:#888}.cm em{font-style:normal;color:#16a34a;font-weight:700}
 ${APP_CSS}
+@media(max-width:480px){.app{flex-wrap:wrap}.stats{flex-wrap:wrap}.stat{min-width:120px}}
 </style>
 </head>
-<body><div class="wrap">
-<h1>${esc(gu)} 당일 예약 가능한 ${esc(place)}</h1>
-<p class="sub">${esc(gu)} ${esc(place)} ${n}곳의 가격대와 예약 가능 여부를 모았어요. 실시간 빈자리는 샥에서 바로 확인하세요.</p>
-<p class="fresh">📅 ${esc(freshLabel)} 기준 · 오늘 예약 가능 ${today}곳</p>
+<body><div class="wrap"><main id="main">
+<nav aria-label="현재 위치"><a href="/">샥</a> › <a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}</nav><h1>${esc(gu)} ${esc(place)} 사진·가격 비교</h1>
+<p class="sub">${esc(gu)} ${esc(place)} ${n}곳의 사진·주소·등록가격을 모았어요. 전체 매장 수나 인기 순위는 아닙니다.</p>
+<p class="fresh">목록 집계: ${esc(freshLabel)} · 각 원본 정보 갱신 시각과 다를 수 있습니다.</p>
 ${crossCat ? `<div class="tabs"><span class="tab on">${esc(label)}</span>${crossCat.replace(/<a /g, '<a class="tab" ')}</div>` : ""}
 ${tldr}
 <div class="stats">
 <div class="stat"><b>${n}</b><span>${esc(place)}</span></div>
-<div class="stat"><b>${today}</b><span>오늘 예약</span></div>
-<div class="stat"><b>${deal}</b><span>할인·첫방문</span></div>
+<div class="stat"><b>${prices.length}</b><span>가격 정보 보유</span></div>
+<div class="stat"><b>${esc(mid)}</b><span>샵별 최저가 중앙값</span></div>
 </div>
 ${bandHtml ? `<h2>${esc(gu)} ${esc(place)} 가격대 분포</h2><div class="bars">${bandHtml}</div>` : ""}
-${cta(lg, cat, gu, "cta_top", "cta", `샥에서 ${esc(gu)} 빈자리 보기 →`)}
+${cta(lg, cat, gu, "cta_top", "cta", `${esc(gu)} ${esc(place)} 사진 피드 둘러보기 →`)}
 ${carousel}
 <h2>${esc(gu)} ${esc(place)} 목록</h2>
 <ul>${cards.join("")}</ul>
-${cta(lg, cat, gu, "cta_bottom", "cta", "지금 예약 가능한 곳 지도로 보기 →")}
+${cta(lg, cat, gu, "cta_bottom", "cta", "사진을 보고 마음에 드는 샵 찾기 →")}
 ${appBlock(cat, gu, sl, "region")}
 ${popHtml}
 <h2>자주 묻는 질문</h2>
 <dl class="faq">${faqHtml}</dl>
-${ownerBlock(cat, gu, sl, "region")}
+<section class="tldr"><h2>사진 탐색부터 예약까지</h2><ol><li>지역과 분야를 선택하고 사진을 둘러보세요.</li><li>카카오·네이버 로그인 후 샵 상세에서 사진과 가격을 확인하세요.</li><li>네이버 예약에서 시술·담당자·시간과 최종 금액을 확인하고 예약하세요.</li></ol><p>비회원도 피드를 둘러볼 수 있어요.</p></section>
 <div class="links"><b style="color:#666">다른 지역 ${esc(label)}</b> · <a href="/${cat}/" style="color:#ec4899;font-weight:600">전국 ${esc(place)} 전체보기</a><br>${links}</div>
-<p class="src">이 페이지의 가격·예약 정보는 <b>샥(syak)</b>이 ${esc(gu)}의 ${esc(place)}을 직접 수집·집계한 1차 데이터입니다. ${esc(freshLabel)} 기준이며, 실시간 예약 빈자리는 샥에서 확인할 수 있습니다.</p>
-<footer>샥(syak) · 지금 예약 되는 동네 뷰티샵 · <a href="${SITE}" style="color:#aaa">themuselab.kr</a></footer>
+<p class="src">출처: 네이버 플레이스 등 매장 공개 정보를 샥이 목록으로 집계했습니다. 가격은 조건·옵션에 따라 달라질 수 있습니다. 사진의 권리는 각 권리자에게 있으며 수정·삭제 요청을 받습니다. <a href="/about-data.html">데이터 출처·집계 기준</a></p>
+</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="mailto:contact@themuselab.kr">정보 수정·삭제 문의</a></footer>
 </div>${APP_HIDE_ANDROID}</body></html>`;
 }
 
@@ -339,12 +295,12 @@ ${ownerBlock(cat, gu, sl, "region")}
 function renderHub(cat, catData, nowIso, freshLabel) {
   const info = CATEGORIES[cat];
   const place = info.place, label = info.ko;
-  const order = (catData.order || []).filter((g) => catData.data[g]);
+  const order = [...new Set([...(catData.order || []), ...Object.keys(catData.data)])].filter((g) => catData.data[g]);
   const nRegion = order.length;
-  const totalShops = order.reduce((a, g) => a + ((catData.data[g].shops || []).length), 0);
+  const totalShops = new Set(order.flatMap(g => catData.data[g].shops.map(s => String(s.id)))).size;
   const url = `${SITE}/${cat}/`;
-  const title = `전국 ${place} ${totalShops.toLocaleString("en-US")}곳 · 지역별 당일 예약·가격비교 | 샥`;
-  const desc = `우리 동네 ${place} 어디가 지금 예약 되고 얼마인지 한눈에. 전국 ${nRegion}개 지역 ${totalShops.toLocaleString("en-US")}곳의 당일 예약·최저가를 샥에서 실시간 확인하세요.`;
+  const title = `전국 ${place} ${totalShops.toLocaleString("en-US")}곳 · 지역별 사진·가격 비교 | 샥`;
+  const desc = `전국 ${nRegion}개 지역에서 소개하는 ${place} ${totalShops.toLocaleString("en-US")}곳의 사진·등록가격을 비교하세요. 로그인 후 샵 상세를 보고 네이버 예약에서 최종 예약을 확인하세요.`;
   const regionLinks = order.map((g) => `<a href="/${cat}/${slugOf(g)}/">${esc(g)} ${esc(label)}</a>`).join(" · ");
   const crossHub = Object.keys(CATEGORIES)
     .filter((c) => c !== cat && CATS[c])
@@ -359,13 +315,13 @@ function renderHub(cat, catData, nowIso, freshLabel) {
   const pageLd = {
     "@context": "https://schema.org", "@type": "CollectionPage",
     name: title, url, inLanguage: "ko-KR", dateModified: nowIso, description: desc,
-    isPartOf: { "@type": "WebSite", name: "샥", url: `${SITE}/` },
+    isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], url: `${SITE}/` },
   };
   const gaSnippet =
     `<script type="module" src="/assets/analytics.js"></script><script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>` +
     `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)};window.syakQueue=[];window.syakTrack=function(c,n,p){if(window.syakQueue.length<128)window.syakQueue.push([n,p])};` +
     `gtag('js',new Date());gtag('config','${GA_ID}');` +
-    `window.syakTrack('event','seo_landing',{page_type:'seo_hub',category:'${cat}',region:'전국',region_slug:'hub',shop_count:${totalShops},today_open:0});</script>`;
+    `window.syakTrack('event','seo_landing',{page_type:'seo_hub',category:'${cat}',region:'전국',region_slug:'hub',shop_count:${totalShops}});</script>`;
   return `<!doctype html>
 <html lang="ko"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -382,8 +338,8 @@ function renderHub(cat, catData, nowIso, freshLabel) {
 <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${SITE}/og.png">
 ${APP_BANNER_META}
 ${gaSnippet}
-<script type="application/ld+json">${JSON.stringify(pageLd)}</script>
-<script type="application/ld+json">${JSON.stringify(bcLd)}</script>
+<script type="application/ld+json">${jsonLd(pageLd)}</script>
+<script type="application/ld+json">${jsonLd(bcLd)}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;color:#222;background:#fff;line-height:1.6}
 .wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}
@@ -394,18 +350,17 @@ h1{font-size:24px;margin:8px 0 6px}.sub{color:#666;font-size:14px;margin:0 0 14p
 h2{font-size:17px;margin:26px 0 6px}
 footer{margin-top:30px;font-size:12px;color:#aaa}
 ${APP_CSS}
-${OWNER_CSS}
 </style></head>
-<body><div class="wrap">
-<h1>전국 ${esc(place)} · 지역별 당일 예약 가격비교</h1>
-<p class="sub">${esc(freshLabel)} 기준 전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 ${esc(place)}을 모았어요. 우리 동네를 선택하면 실시간 빈자리·가격을 볼 수 있습니다.</p>
+<body><div class="wrap"><main id="main">
+<h1>전국 ${esc(place)} · 지역별 사진·가격 비교</h1>
+<p class="sub">전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 ${esc(place)}을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 사진·가격을 비교하세요.</p>
 <div class="tabs"><span class="tab" style="background:#ec4899;color:#fff">${esc(label)}</span>${crossHub}</div>
-<a class="cta" href="${SITE}/?cat=${encodeURIComponent(label)}">샥에서 내 주변 ${esc(place)} 지도로 보기 →</a>
+<a class="cta" href="${SITE}/?cat=${encodeURIComponent(label)}">내 주변 ${esc(place)} 사진 피드 둘러보기 →</a>
 <h2>지역별 ${esc(place)}</h2>
 <p class="regions">${regionLinks}</p>
 ${appBlock(cat, "전국", "hub", "hub")}
-${ownerBlock(cat, "전국", "hub", "hub")}
-<footer>샥(syak) · 지금 예약 되는 동네 뷰티샵 · <a href="${SITE}" style="color:#aaa">themuselab.kr</a></footer>
+
+</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="mailto:contact@themuselab.kr">정보 수정·삭제 문의</a></footer>
 </div>${APP_HIDE_ANDROID}</body></html>`;
 }
 
@@ -439,11 +394,10 @@ export default function handler(req, res) {
 
   // gu 없음 → 카테고리 허브 페이지
   if (!raw) {
-    const now = new Date();
-    const html = renderHub(cat, catData, now.toISOString(), `${now.getFullYear()}년 ${now.getMonth() + 1}월`);
+    const html = renderHub(cat, catData, Object.values(catData.data).map(e => modifiedAt(e)).sort().at(-1), "소개 목록");
     res.statusCode = 200;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=3600");
     res.end(html);
     return;
   }
@@ -464,12 +418,12 @@ export default function handler(req, res) {
   }
   if (!key) { notFound(res); return; }
 
-  const now = new Date();
-  const nowIso = now.toISOString();
-  const freshLabel = `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
+  const nowIso = modifiedAt(catData.data[key]);
+  const observed = observedAt(catData.data[key]);
+  const freshLabel = observed ? new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", dateStyle:"long", timeStyle:"short"}).format(new Date(observed)) + " (한국 시간)" : "수집 시각 미기록";
   const html = render(cat, key, catData.data[key], catData, nowIso, freshLabel);
   res.statusCode = 200;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=3600");
   res.end(html);
 }

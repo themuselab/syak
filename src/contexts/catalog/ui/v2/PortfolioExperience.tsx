@@ -142,8 +142,11 @@ export default function PortfolioExperience() {
   const [draft, setDraft] = useState("");
   const [regionOpen, setRegionOpen] = useState(false);
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const region = params.get('gu');
+    const category = params.get('cat');
     const saved = readPortfolioRegion();
-    if (saved !== null) setFilters((f) => ({ ...f, region: saved }));
+    setFilters((f) => ({ ...f, region: region ?? saved ?? '', category: category && ['네일','헤어','메이크업','왁싱','속눈썹','반영구','마사지','피부','태닝'].includes(category) ? category : f.category }));
   }, []);
   const [sortOpen, setSortOpen] = useState(false);
   const [photo, setPhoto] = useState<PortfolioCard | null>(null);
