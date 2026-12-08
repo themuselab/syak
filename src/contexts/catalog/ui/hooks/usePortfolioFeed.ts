@@ -18,12 +18,16 @@ export function usePortfolioFeed(filters: PortfolioFilters) {
   const [hasMore,setHasMore]=useState(false);const [revision,setRevision]=useState(0);
   const next=useRef<string|null>(null);const busy=useRef(false);const request=useRef<AbortController|null>(null);
   const generation=useRef(0);
+  const startedAt=useRef(0);
   const key=JSON.stringify(filters);
   const load=useCallback(async(reset=false)=>{
     if(!reset&&(busy.current||!next.current))return;
-    if(reset){request.current?.abort();generation.current++;next.current=null;setItems([]);}
+    if(reset){request.current?.abort();generation.current++;next.current=null;setItems([]);setHasMore(false);}
     const ownGeneration=generation.current;
+    startedAt.current=Date.now();
     const controller=new AbortController();request.current=controller;busy.current=true;setLoading(true);setError('');
+    let timedOut=false;
+    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},15000);
     const query=new URLSearchParams({...JSON.parse(key),interests:interests(),limit:'24'});
     if(!reset&&next.current)query.set('cursor',next.current);
     try{
@@ -33,9 +37,15 @@ export function usePortfolioFeed(filters: PortfolioFilters) {
       if(generation.current!==ownGeneration||controller.signal.aborted)return;
       setItems(previous=>{const merged=reset?[]:previous;const seen=new Set(merged.map(x=>x.id));return [...merged,...page.items.filter(x=>{if(seen.has(x.id))return false;seen.add(x.id);return true;})];});
       next.current=page.nextCursor;setHasMore(Boolean(page.nextCursor));
-    }catch(e){if(!controller.signal.aborted&&generation.current===ownGeneration)setError(e instanceof Error?e.message:'다시 시도해 주세요.');}
-    finally{if(generation.current===ownGeneration&&!controller.signal.aborted){busy.current=false;setLoading(false);}}
+    }catch(e){if((!controller.signal.aborted||timedOut)&&generation.current===ownGeneration)setError(timedOut?'사진을 불러오는 데 시간이 걸리고 있어요. 다시 시도해 주세요.':e instanceof Error?e.message:'다시 시도해 주세요.');}
+    finally{clearTimeout(timeout);if(generation.current===ownGeneration&&request.current===controller){busy.current=false;setLoading(false);}}
   },[key]);
   useEffect(()=>{void load(true);return()=>{request.current?.abort();busy.current=false;};},[load,revision]);
+  useEffect(()=>{
+    const resume=()=>{if(document.visibilityState==='visible'&&busy.current&&Date.now()-startedAt.current>15000)void load(true);};
+    document.addEventListener('visibilitychange',resume);
+    window.addEventListener('pageshow',resume);
+    return()=>{document.removeEventListener('visibilitychange',resume);window.removeEventListener('pageshow',resume);};
+  },[load]);
   return {items,loading,error,hasMore,loadMore:()=>load(false),refresh:()=>setRevision(x=>x+1)};
 }

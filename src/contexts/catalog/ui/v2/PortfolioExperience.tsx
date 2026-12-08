@@ -388,7 +388,7 @@ export default function PortfolioExperience() {
               )}
               {!feed.loading && !feed.error && !feed.items.length && (
                 <div className="v2-empty">
-                  <p>아직 등록된 디자인이 없어요.</p>
+                  <p>{filters.collection === "deal" ? "지금 진행 중인 핫딜이 없어요" : "아직 등록된 디자인이 없어요."}</p>
                   <button
                     onClick={() => {
                       setFilters(defaultFilters);

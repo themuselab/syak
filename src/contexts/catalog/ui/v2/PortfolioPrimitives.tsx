@@ -33,28 +33,16 @@ export function PortfolioTile({
   card: PortfolioCard;
   onSelect: (card: PortfolioCard) => void;
 }) {
-  const button = useRef<HTMLButtonElement>(null);
-  const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const ratio = 175.5 / 225;
-  useEffect(() => {
-    const element = button.current;
-    if (!element) return;
-    const visible = new IntersectionObserver(
-      ([entry]) => setNear(entry.isIntersecting),
-      { rootMargin: `${imageOverscan()}px` },
-    );
-    visible.observe(element);
-    return () => visible.disconnect();
-  }, []);
+  // PortfolioGrid already bounds mounted tiles; start these small images immediately.
   return (
     <button
-      ref={button}
       className="v2-tile"
       onClick={() => onSelect(card)}
       aria-label={`${card.shopName} ${card.category} 디자인 보기`}
     >
-      {near && !failed ? (
+      {!failed ? (
         <img
           className="v2-photo"
           style={{ aspectRatio: ratio }}
