@@ -13,6 +13,7 @@ from playwright.async_api import async_playwright
 from enrich_details import fetch_detail, extract_detail, fetch_reviews
 from build_read_model import build_summary, build_detail, to_int
 from place_photos import business_photos
+from photo_policy import allows_photos
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -86,6 +87,8 @@ async def fetch_photos(page, sid, scrolls=5):
 
 
 async def sync_one(page, shop):
+    if not allows_photos(shop):
+        return False
     sid = str(shop["id"])
     name = shop.get("name") or ""
     gu = shop.get("gu") or ""
@@ -96,6 +99,8 @@ async def sync_one(page, shop):
         print(f"  ❌ {name}: 상세 로드 실패 {err}", flush=True)
         return False
     det = extract_detail(apollo, sid)
+    if not allows_photos(det):
+        return False
     blob = json.dumps(apollo, ensure_ascii=False)
     bm = re.search(r"booking/(\d+)/bizes/(\d+)/items/(\d+)", blob)
     booking_ids = (bm.group(1), bm.group(2), bm.group(3)) if bm else None

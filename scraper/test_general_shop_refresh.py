@@ -42,6 +42,12 @@ class OrdinaryShopRefreshTests(unittest.TestCase):
         with patch('general_shop_refresh.request_html',side_effect=[self.home,html({})]):
             self.assertEqual(metadata(self.shop,self.budget)[0],'observed')
 
+    def test_makeup_primary_does_not_fetch_even_with_hair_secondary(self):
+        self.shop.update(category='메이크업',categories=['헤어'])
+        with patch('general_shop_refresh.request_html') as visit:
+            self.assertEqual(metadata(self.shop,self.budget),('category-review',{}))
+            visit.assert_not_called()
+
     def test_review_restriction_retains_home_and_stops_source(self):
         error=HTTPError('https://example.invalid',429,'limited',{'Retry-After':'60'},None)
         with patch('general_shop_refresh.request_html',side_effect=[self.home,error]):

@@ -20,7 +20,7 @@ from general_source_budget import SourceBudget, SourcePaused
 
 GATE = '/internal/shops/source-backoff'
 QUEUE = '/internal/shops/semas-candidates'
-CATEGORIES = {'네일아트,네일샵', '미용실', '남성전문미용실', '이용원', '메이크업'}
+CATEGORIES = {'네일아트,네일샵', '미용실', '남성전문미용실', '이용원'}
 
 
 def clock():

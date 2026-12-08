@@ -106,13 +106,17 @@ class CatalogAuditTest(unittest.TestCase):
         self.db.executemany("INSERT INTO candidates VALUES(?)",[('4',),('5',)])
         self.db.execute("INSERT INTO evidence(id,source,checked,candidate_row,notice,origin) VALUES('4','메이크업',?,?,1,'live-place')",
                         (utcnow(),json.dumps({'category':'메이크업'})))
-        publish(self.db,self.write('latest.json',[kept,corrected,self.row('4','메이크업','메이크업')]),out,suppressed)
+        with self.assertRaisesRegex(ValueError, 'Only verified nail and hair'):
+            publish(self.db,self.write('latest.json',[kept,corrected,self.row('4','메이크업','메이크업')]),out,suppressed)
+        self.db.execute("UPDATE evidence SET source='네일아트,네일샵',candidate_row=? WHERE id='4'",
+                        (json.dumps({'category':'네일'}),))
+        publish(self.db,self.write('latest.json',[kept,corrected,self.row('4','네일','네일아트,네일샵')]),out,suppressed)
         manifest = json.loads(out.read_text())
         self.assertEqual(manifest['verifiedShopIds'], ['1','2','4'])
         self.assertEqual(manifest['availabilityNoticeShopIds'], ['4'])
         self.db.execute("INSERT INTO evidence(id,source,checked,candidate_row,origin) VALUES('5','미용실',?,?,'live-place')",
                         (utcnow(),json.dumps({'category':'헤어'})))
-        surplus = [kept, corrected, self.row('4','메이크업','메이크업'),self.row('5','헤어','미용실')]
+        surplus = [kept, corrected, self.row('4','네일','네일아트,네일샵'),self.row('5','헤어','미용실')]
         publish(self.db,self.write('latest.json',surplus),out,suppressed)
         self.assertEqual(len(json.loads(out.read_text())['priorityShopIds']),4)
         with self.assertRaises(ValueError):

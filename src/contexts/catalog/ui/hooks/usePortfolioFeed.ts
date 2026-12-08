@@ -1,3 +1,4 @@
+import { PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PortfolioCard, PortfolioFilters, PortfolioPage } from '../../domain/portfolio';
 
@@ -10,7 +11,7 @@ export function rememberPortfolioCategory(category: string) {
   }catch{/* Browsing also works when storage is unavailable. */}
 }
 function interests(): string {try {const value:unknown=JSON.parse(localStorage.getItem(preferenceKey)??'[]');
-  return Array.isArray(value)?value.filter(x=>typeof x==='string').slice(0,3).join(','):'';
+  return Array.isArray(value)?value.filter(x=>PORTFOLIO_CATEGORIES.some(category=>category===x)).slice(0,3).join(','):'';
 }catch{return '';}}
 export function usePortfolioFeed(filters: PortfolioFilters) {
   const [items,setItems]=useState<PortfolioCard[]>([]);

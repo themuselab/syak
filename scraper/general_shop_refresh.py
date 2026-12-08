@@ -14,6 +14,7 @@ from build_verified_catalog import VERIFIED_CATEGORIES
 from general_source_budget import SourceBudget, SourcePaused
 from partner_refresh import KST, slots_for, stamp, ScheduleAccessRestricted, HourlyScheduleUnavailable
 from slot_ingest import api_get, api_post
+from photo_policy import allows_photos
 
 
 def explicit_reviews(html, sid):
@@ -45,12 +46,14 @@ def fill_reviews(sid, data, budget):
 
 
 def metadata(shop,budget):
+    if not allows_photos(shop):
+        return 'category-review',{}
     sid=str(shop['id'])
     budget.before('place')
     rec,notice,_=parse_place(request_html(sid),sid)
     category=VERIFIED_CATEGORIES.get(rec['category_detail'])
     listed = {shop.get('category'), *(shop.get('categories') or [])}
-    if category not in {'네일','헤어','메이크업'} or category not in listed:
+    if category not in {'네일','헤어'} or category not in listed:
         return 'category-review',{}
     data={'placeId':sid,'sourceCategory':rec['category_detail'],'availabilityNotice':bool(notice),
           'photos':rec['images']['gallery'],'contacts':rec.get('contacts',[]),**rec['_observations']}

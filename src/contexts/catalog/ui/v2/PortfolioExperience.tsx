@@ -1,3 +1,4 @@
+import { PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
 import { GlassNav } from '../../../../shared/consumer/GlassNav';
 import { AvailableSlots } from "./AvailableSlots";
 import { ShopAvatar } from "./ShopAvatar";
@@ -28,7 +29,7 @@ import { appLink } from '../../../../shared/platform/app-link';
 const ShopDetail = lazy(() =>
   import("../ShopDetailSheet").then((m) => ({ default: m.ShopDetailSheet })),
 );
-const categories = ["네일", "헤어", "메이크업"];
+const categories = PORTFOLIO_CATEGORIES;
 const defaultFilters: PortfolioFilters = {
   category: "",
   region: "",
@@ -147,7 +148,7 @@ export default function PortfolioExperience() {
     const region = params.get('gu');
     const category = params.get('cat');
     const saved = readPortfolioRegion();
-    setFilters((f) => ({ ...f, region: region ?? saved ?? '', category: category && ['네일','헤어','메이크업','왁싱','속눈썹','반영구','마사지','피부','태닝'].includes(category) ? category : f.category }));
+    setFilters((f) => ({ ...f, region: region ?? saved ?? '', category: category && ['네일','헤어','왁싱','속눈썹','반영구','마사지','피부','태닝'].includes(category) ? category : f.category }));
   }, []);
   const [sortOpen, setSortOpen] = useState(false);
   const [photo, setPhoto] = useState<PortfolioCard | null>(null);

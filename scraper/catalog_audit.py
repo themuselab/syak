@@ -24,7 +24,7 @@ from catalog_place_observations import observations
 
 # Additional exact categories observed in the November 25 massage audit.
 NON_SALONS = NON_SALON_SOURCE_CATEGORIES | {'종합가전', '생활용품', '치료,재활', '의료용품,기기제조', '제조업', '반려동물미용'}
-PRIORITY = {'네일', '메이크업', '헤어'}
+PRIORITY = {'네일', '헤어'}
 NOTICE = re.compile(r'(?:정보.{0,24}다를\s*수\s*있|실제\s*예약.{0,35}다를\s*수\s*있)')
 LIMIT_MSG = ('비정상적인 접근', '과도한 접근', '접근이 제한', '서비스 이용이 제한', '자동입력 방지')
 SCHEMA = """
@@ -307,7 +307,7 @@ def scan(db, limit, gap, candidates_only):
                 LEFT JOIN evidence e USING(id) LEFT JOIN attempts a USING(id)
                 WHERE (e.id IS NULL OR e.origin='rds-place') AND COALESCE(a.next_try,0)<=?
                 ORDER BY COALESCE(a.next_try,0),p.id IS NULL,
-                    NOT EXISTS(SELECT 1 FROM json_each(i.categories) WHERE value IN ('네일','헤어','메이크업')),i.id LIMIT ?""", (time.time(),limit-len(queue))).fetchall())
+                    NOT EXISTS(SELECT 1 FROM json_each(i.categories) WHERE value IN ('네일','헤어')),i.id LIMIT ?""", (time.time(),limit-len(queue))).fetchall())
         failures = 0
         for sid, candidate in queue:
             # Persist spacing across consecutive runs.
@@ -398,7 +398,7 @@ def publish(db, latest, output, suppressed):
     if len(added) < len(removed) or not added <= refill.keys():
         raise ValueError('Replacement count or verified IDs do not match')
     if any(refill[sid].get('category') not in PRIORITY for sid in added):
-        raise ValueError('Only verified nail, makeup and hair expansions are supported')
+        raise ValueError('Only verified nail and hair expansions are supported')
     for sid, record in live.items():
         cats = record.get('categories') or [record.get('category')]
         if sid in original and original[sid]['decision'] == 'keep':

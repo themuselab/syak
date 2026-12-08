@@ -17,6 +17,7 @@ from slot_ingest import (api_get, api_post, notify_new_slots, QUERY, GQL, decode
                          HourlyScheduleUnavailable, ScheduleAccessRestricted)
 
 import partner_source_gate as source_gate
+from photo_policy import allows_photos
 
 KST = timezone(timedelta(hours=9))
 BUDGET = int(os.environ.get("PARTNER_BUDGET_SEC", "210"))
@@ -238,7 +239,7 @@ async def details():
         try:
             for batch in pages("details"):
                 for shop in batch:
-                    if not shop.get("due"):
+                    if not shop.get("due") or not allows_photos(shop):
                         continue
                     if time.monotonic() >= deadline:
                         report("Detail budget exhausted with due partners remaining", warning=True)
@@ -250,6 +251,8 @@ async def details():
                     try:
                         page = await context.new_page()
                         apollo, detail = await fetch_partner_detail(page, shop["id"], deadline)
+                        if not allows_photos(detail):
+                            continue
                         reviews = await fetch_reviews(page, shop["id"], 15)
                         review_valid = await page.evaluate("() => Object.keys(window.__APOLLO_STATE__?.ROOT_QUERY || {}).some(k => /visitorReviews/i.test(k)) || Object.values(window.__APOLLO_STATE__ || {}).some(v => v?.__typename === 'VisitorReview')")
                         if not review_valid:

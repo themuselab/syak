@@ -17,6 +17,7 @@ class Resolution(unittest.TestCase):
         self.assertFalse(resolver.same_shop(target,{**got,'name':'샥네일 역삼점'}))
         self.assertFalse(resolver.same_shop(target,{**got,'x':'127.034'}))
         self.assertFalse(resolver.same_shop(target,{**got,'roadAddress_full':'사임당로1길 240'}))
+        self.assertFalse(resolver.same_shop(target,{**got,'category_detail':'메이크업'}))
 
     def test_shared_hold_makes_no_source_or_target_request(self):
         with patch.object(resolver,'allow',return_value=False), patch.object(resolver,'api_get') as get, patch.object(resolver,'discover') as discover:
