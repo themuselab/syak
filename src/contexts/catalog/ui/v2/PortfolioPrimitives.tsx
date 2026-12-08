@@ -6,6 +6,7 @@ export type V2IconName =
   | "home-outline"
   | "user-solid"
   | "home"
+  | "search-solid"
   | "search"
   | "calendar-solid"
   | "calendar"
