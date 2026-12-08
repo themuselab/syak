@@ -140,7 +140,8 @@
   display: block;
   min-width: 100px;
   background: none;
-  text-align: left;
+  text-align: center;
+  width: 100%;
   padding: 10px 16px;
   border-radius: 20px;
 }

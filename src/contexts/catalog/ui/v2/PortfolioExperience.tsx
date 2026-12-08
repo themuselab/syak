@@ -391,7 +391,8 @@ export default function PortfolioExperience() {
               )}
               {!feed.loading && !feed.error && !feed.items.length && (
                 <div className="v2-empty">
-                  <p>{filters.collection === "deal" ? "지금 진행 중인 핫딜이 없어요" : "아직 등록된 디자인이 없어요."}</p>
+                  <p>{filters.collection === "vacancy" ? "사장님이 공개한 빈자리를 여기서 만나보세요" : filters.collection === "deal" ? "사장님이 준비한 핫딜을 여기서 만나보세요" : "아직 등록된 디자인이 없어요."}</p>
+                  {(filters.collection === "vacancy" || filters.collection === "deal") && <p className="v2-muted">지금은 준비 중이에요. 조금만 기다려 주세요!</p>}
                   <button
                     onClick={() => {
                       setFilters(defaultFilters);
