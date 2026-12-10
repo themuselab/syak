@@ -215,9 +215,9 @@ const seoPagesLine = seoPageRows.length
   ? seoPageRows.slice(0, 5).map((r, i) => `${i + 1}. ${r.label} — ${r.v.toLocaleString()}`).join('\n')
   : '아직 지역 페이지 유입이 없어요';
 const seoField = {
-  name: '🔎 SEO 유입 퍼널 (지역 랜딩)',
+  name: '🔎 SEO 유입 현황 (지역 랜딩 · 횟수)',
   value: `어제: 랜딩 ${ySeoLand.toLocaleString()} · CTA클릭 ${ySeoCta.toLocaleString()}\n`
-       + `7일: 랜딩 ${w7SeoLand.toLocaleString()} · CTA클릭 ${w7SeoCta.toLocaleString()} · 랜딩→클릭 ${seoCtr}\n`
+       + `7일: 랜딩 ${w7SeoLand.toLocaleString()} · CTA클릭 ${w7SeoCta.toLocaleString()} · 클릭횟수/랜딩횟수 ${seoCtr}\n`
        + `카테고리(7일): ${catLine}\n인기 유입 페이지(7일):\n${seoPagesLine}`,
   inline: false,
 };
