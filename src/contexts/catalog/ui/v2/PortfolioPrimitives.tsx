@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
 import { imageOverscan } from '../../../../shared/consumer/imagePolicy';
+import { usePhotoImpression } from '../../../../shared/consumer/portfolioAnalytics';
+import { trackPortfolio } from '../../../../shared/platform/portfolio-tracking';
 export type V2IconName =
   | "home-outline"
   | "user-solid"
@@ -30,16 +32,20 @@ export function V2Icon({ name }: { name: V2IconName }) {
 export function PortfolioTile({
   card,
   onSelect,
+  priority = false,
 }: {
+  priority?: boolean;
   card: PortfolioCard;
   onSelect: (card: PortfolioCard) => void;
 }) {
   const [failed, setFailed] = useState(false);
+  const impressionRef = usePhotoImpression(card, trackPortfolio);
   const ratio = 175.5 / 225;
   // PortfolioGrid already bounds mounted tiles; start these small images immediately.
   return (
     <button
       className="v2-tile"
+      ref={impressionRef}
       onClick={() => onSelect(card)}
       aria-label={`${card.shopName} ${card.category} 디자인 보기`}
     >
@@ -50,6 +56,7 @@ export function PortfolioTile({
           src={portfolioImageUrl(card.thumbnailUrl || card.imageUrl)}
           alt={`${card.shopName}의 ${card.category} 디자인`}
           loading="eager"
+          fetchPriority={priority ? "high" : "low"}
           decoding="async"
           onError={() => setFailed(true)}
         />
@@ -170,6 +177,7 @@ export function PortfolioGrid({
             : 0;
           const size = layout.width / (175.5 / 225) + description;
           if (
+            layout.width > 0 &&
             height + offset + size >= layout.top &&
             height + offset <= layout.bottom
           )
@@ -197,7 +205,7 @@ export function PortfolioGrid({
                   height: item.height,
                 }}
               >
-                <PortfolioTile card={item.card} onSelect={onSelect} />
+                <PortfolioTile card={item.card} onSelect={onSelect} priority={item.top + offset < layout.bottom - imageOverscan()} />
               </div>
             ))}
           </div>

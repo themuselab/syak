@@ -1,10 +1,19 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { completeLogin } from './loginTracking';
+import { analyticsDelivery } from '../platform/analytics-runtime';
 export const AUTH_API=(import.meta.env.VITE_API_BASE_URL as string|undefined)?.replace(/\/$/,'')??'https://api.themuselab.kr/api/v1';
 type User={id:string;nickname:string|null;profileImage:string|null};
 type State={user:User|null;status:'loading'|'authenticated'|'guest'|'error'};
 let state:State={user:null,status:'loading'};const listeners=new Set<()=>void>();
 let pending:Promise<User|null>|null=null;let refreshing:Promise<boolean>|null=null;
-function publish(next:State){state=next;listeners.forEach(fn=>fn());}
+function publish(next:State){
+  state=next;
+  analyticsDelivery.setIdentity(next.user?.id ?? null);
+  const gtag=(window as Window & {gtag?:(...args:unknown[])=>void}).gtag;
+  try { gtag?.('set',{user_id:next.user?.id ?? null}); } catch { /* optional analytics */ }
+  if(next.user)completeLogin(true);
+  listeners.forEach(fn=>fn());
+}
 export async function authRequest<T>(path:string,init:RequestInit={},retry=true):Promise<T> {
   const response=await fetch(`${AUTH_API}${path}`,{...init,credentials:'include',signal:AbortSignal.timeout(10000)});
   if(response.status===401&&retry){

@@ -201,8 +201,12 @@ body:has(.portfolio-v2) {
     width: 100%;
     min-width: 0;
     margin: 0;
-    aspect-ratio: 327 / 226;
+    aspect-ratio: auto;
+    height: clamp(200px, 25vw, 320px);
     align-self: flex-start;
+  }
+  .v2-search-banner img {
+    object-fit: contain;
   }
   .v2-search-section {
     flex: 1 1 calc(50% - 12px);

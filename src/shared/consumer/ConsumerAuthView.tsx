@@ -8,7 +8,7 @@ export function ConsumerAuthView({splash=false,apple,busy,error,onProvider,onBro
       <div className="consumer-auth-brand">
         <img className="consumer-auth-symbol" src="/v2/auth-symbol.png" alt=""/>
         <img className="consumer-auth-wordmark" src="/v2/auth-wordmark.png" alt="syak"/>
-        <p>마음에 드는 디자인,<br/>원하는 시간에</p>
+        <p>{splash ? <>마음에 드는 디자인,<br/>원하는 시간에</> : <>예약하려면 로그인이 필요해요<br/>로그인하고 샵 정보와 예약을 확인해 보세요</>}</p>
       </div>
       {!splash&&<div className="consumer-auth-actions">
         {consumerProviders.filter(p=>p.id!=='apple'||apple).map(p=><button key={p.id} className="consumer-social" disabled={busy} onClick={()=>onProvider?.(p.id)}>

@@ -1,3 +1,4 @@
+import { ProgressivePhoto } from '../../../../shared/consumer/ProgressivePhoto';
 import { PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
 import { GlassNav } from '../../../../shared/consumer/GlassNav';
 import { AvailableSlots } from "./AvailableSlots";
@@ -10,6 +11,8 @@ import { memberRequest } from "./memberRequest";
 import { useSavedDesigns } from "./useSavedDesigns";
 import { PortfolioSearch } from "./PortfolioSearch";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { photoProperties, usePortfolioAnalytics } from '../../../../shared/consumer/portfolioAnalytics';
+import { trackPortfolio } from '../../../../shared/platform/portfolio-tracking';
 import type { PortfolioCard, PortfolioFilters } from "../../domain/portfolio";
 import {
   portfolioImageUrl,
@@ -84,9 +87,10 @@ function PhotoDetail({
       </header>
       <div className="v2-detail-content">
         {saveError && <p role="alert">{saveError}</p>}
-        <img
+        <ProgressivePhoto
           className="v2-detail-photo"
           src={portfolioImageUrl(card.imageUrl)}
+          preview={card.thumbnailUrl ? portfolioImageUrl(card.thumbnailUrl) : undefined}
           alt={`${card.shopName} ${card.category} 디자인`}
         />
         <p className="v2-muted">{card.category}</p>
@@ -152,6 +156,7 @@ export default function PortfolioExperience() {
   }, []);
   const [sortOpen, setSortOpen] = useState(false);
   const [photo, setPhoto] = useState<PortfolioCard | null>(null);
+  usePortfolioAnalytics(trackPortfolio, { ...filters, tab, photo });
   const [shopId, setShopId] = useState<string | null>(null);
   const entryHandled=useRef(false);
   useEffect(()=>{
@@ -179,14 +184,16 @@ export default function PortfolioExperience() {
     setDraft("");
     setFilters((f) => ({ ...f, category: "", collection: "all", search: "" }));
   };
+  const entryTracked = useRef(false);
   useEffect(() => {
     const attr = resolveAttribution();
-    usecases.analytics.track({
+    if (!entryTracked.current) usecases.analytics.track({
       event: "session_start",
       entry: attr.entry,
       source: attr.source,
       route: isReturningVisitor ? "returning" : "new",
     });
+    entryTracked.current = true;
     const started = Date.now();
     let ended = false;
     const onHide = () => {
@@ -209,15 +216,10 @@ export default function PortfolioExperience() {
     return () => clearTimeout(timer);
   }, [draft]);
   function selectPhoto(card: PortfolioCard) {
+    trackPortfolio('card_click', { ...photoProperties(card), section: '사진 카드 선택' });
     void access.openDetail(`/?photo=${encodeURIComponent(card.id)}`,()=>{
     rememberPortfolioCategory(card.category);
     setPhoto(card);
-    usecases.analytics.track({
-      event: "gallery_view",
-      shopId: card.shopId,
-      isPartner: card.isPartner,
-      source: "portfolio",
-    });
     });
   }
   function selectShop(id: string) {
