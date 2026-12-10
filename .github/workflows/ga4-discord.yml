@@ -9,6 +9,11 @@ on:
         description: "1이면 디스코드로 보내지 않고 로그만"
         required: false
         default: "0"
+      report_end:
+        description: "퍼널 끝 날짜: 정기 리포트는 yesterday, 오늘 잠정치는 today"
+        type: choice
+        options: [yesterday, today]
+        default: yesterday
 
 jobs:
   report:
@@ -19,6 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: 퍼널 집계 규칙 검증
+        run: node --test scripts/ga4-funnel-report.test.mjs
+      - name: 그래프 한글 글꼴 설치
+        run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
       # 웹 의존성과 격리해서 @google-analytics/data 만 설치
       - name: GA4 리포트 → Discord
         env:
@@ -28,9 +37,19 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+          REPORT_END: ${{ github.event.inputs.report_end || 'yesterday' }}
+          REPORT_OUTPUT_DIR: ${{ github.workspace }}/report-output
         run: |
           mkdir -p /tmp/ga4 && cd /tmp/ga4
           npm init -y >/dev/null 2>&1
-          npm install @google-analytics/data >/dev/null 2>&1
-          cp "$GITHUB_WORKSPACE/scripts/ga4-discord.mjs" .
+          npm install @google-analytics/data@7.4.0 google-auth-library@11.4.0 @resvg/resvg-js@2.6.2 >/dev/null 2>&1
+          cp "$GITHUB_WORKSPACE/scripts/ga4-discord.mjs" "$GITHUB_WORKSPACE/scripts/ga4-funnel-report.mjs" .
           node ga4-discord.mjs
+      - name: 그래프와 집계 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ga4-funnel-report
+          path: report-output/
+          retention-days: 7
+          if-no-files-found: ignore

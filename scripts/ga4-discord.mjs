@@ -8,6 +8,11 @@
  * 의존성: @google-analytics/data (워크플로에서 격리 설치)
  */
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
+import { GoogleAuth } from 'google-auth-library';
+import { Resvg } from '@resvg/resvg-js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { consumerFilter, reportRange, collectFunnels, funnelSvg, percent } from './ga4-funnel-report.mjs';
 
 const PROPERTY = `properties/${process.env.GA4_PROPERTY_ID}`;
 const WEBHOOK = process.env.DISCORD_WEBHOOK || process.env.DISCORD_WEBHOOK_APP;
@@ -32,18 +37,18 @@ async function runReport(req) {
   finally { running--; waiting.shift()?.(); }
 }
 
-async function metric(metricName, { start, end = 'today', event } = {}) {
+async function metric(metricName, { start, end = 'yesterday', event } = {}) {
   const [res] = await runReport({
     property: PROPERTY,
     dateRanges: [{ startDate: start, endDate: end }],
     metrics: [{ name: metricName }],
-    ...(event ? { dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: event } } } } : {}),
+    dimensionFilter: event ? { andGroup: { expressions: [consumerFilter, { filter: { fieldName: 'eventName', stringFilter: { value: event } } }] } } : consumerFilter,
   });
   return num(res.rows?.[0]?.metricValues?.[0]?.value);
 }
 
 // 호스트(사장님 사이트 owner.themuselab.kr 등)로 거른 지표. 같은 GA4 속성을 소비자·사장님이 같이 쓴다.
-async function hostMetric(metricName, host, { start, end = 'today', event } = {}) {
+async function hostMetric(metricName, host, { start, end = 'yesterday', event } = {}) {
   const host_ = { filter: { fieldName: 'hostName', stringFilter: { value: host } } };
   const ev = event ? { filter: { fieldName: 'eventName', stringFilter: { value: event } } } : null;
   const [res] = await runReport({
@@ -55,13 +60,14 @@ async function hostMetric(metricName, host, { start, end = 'today', event } = {}
   return num(res.rows?.[0]?.metricValues?.[0]?.value);
 }
 
-async function top(dimension, metricName, { start, end = 'today', event, limit = 5 } = {}) {
+async function top(dimension, metricName, { start, end = 'yesterday', event, limit = 5, host } = {}) {
+  const scope = host ? { filter: { fieldName: 'hostName', stringFilter: { value: host } } } : consumerFilter;
   const [res] = await runReport({
     property: PROPERTY,
     dateRanges: [{ startDate: start, endDate: end }],
     dimensions: [{ name: dimension }],
     metrics: [{ name: metricName }],
-    ...(event ? { dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: event } } } } : {}),
+    dimensionFilter: event ? { andGroup: { expressions: [scope, { filter: { fieldName: 'eventName', stringFilter: { value: event } } }] } } : scope,
     orderBys: [{ metric: { metricName }, desc: true }],
     limit,
   });
@@ -73,11 +79,12 @@ const YtoD = { start: 'yesterday', end: 'yesterday' };
 // 유입 채널: GA4 기본 채널 그룹은 스레드 링크(l.threads.com)·인스타 텍스트 게시물(ig_text_post_permalink)을
 // 'Referral'(추천 링크)로 분류해 소셜이 과소집계된다 → 채널 그룹 × 소스로 받아 소셜 소스는 소셜로 다시 묶는다.
 const SOCIAL_SRC = /(^|\.)(threads\.(com|net)|instagram\.com|facebook\.com|fb\.com|t\.co|x\.com|twitter\.com|youtube\.com|tiktok\.com|kakao)|^(threads|ig|instagram|fb|facebook|ig_text_post_permalink)$/i;
-async function channels({ start, end = 'today' }) {
+async function channels({ start, end = 'yesterday' }) {
   const [res] = await runReport({
     property: PROPERTY,
     dateRanges: [{ startDate: start, endDate: end }],
     dimensions: [{ name: 'sessionDefaultChannelGroup' }, { name: 'sessionSource' }],
+    dimensionFilter: consumerFilter,
     metrics: [{ name: 'sessions' }],
     orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
     limit: 200,
@@ -128,7 +135,7 @@ const [
   metric('eventCount', { start: '7daysAgo', event: 'seo_owner_click' }),
   hostMetric('eventCount', 'owner.themuselab.kr', { start: '7daysAgo', event: 'owner_cta_click' }),
   hostMetric('eventCount', 'owner.themuselab.kr', { start: '7daysAgo', event: 'owner_inquiry_open' }), // 도입 문의는 구글폼(2026-11) — 제출은 디코 알림으로, GA엔 폼 열기만
-  top('pagePath', 'eventCount', { start: '7daysAgo', event: 'owner_landing', limit: 5 }),
+  top('pagePath', 'eventCount', { start: '7daysAgo', event: 'owner_landing', limit: 5, host: 'owner.themuselab.kr' }),
 ]);
 
 const convRate = m30Views ? ((m30Reserve / m30Views) * 100).toFixed(1) + '%' : '-';
@@ -171,26 +178,25 @@ const acqLines = acqSorted.length
   : '데이터 없음';
 const yAcqLine = acqTop(yAcq).map(([k, v]) => `${k} ${v.toLocaleString()}`).join(' · ') || '데이터 없음';
 
-// 파트너샵(온보딩 샵) 조회·예약클릭 — 백엔드 internal API (RDS 파트너 집합 × GA4)
-let partner = null;
-try {
-  const base = process.env.API_BASE_URL, key = process.env.INTERNAL_API_KEY;
-  if (base && key) {
-    const pr = await fetch(`${base.replace(/\/$/, '')}/internal/partner-engagement?period=7d`, {
-      headers: { 'X-Internal-Key': key },
-    });
-    if (pr.ok) partner = await pr.json();
-    else console.error('⚠️ 파트너 지표 조회 실패', pr.status);
-  }
-} catch (e) { console.error('⚠️ 파트너 지표 skip', e.message); }
-
-const partnerField = partner ? [{
-  name: '파트너샵 (7일, 조회·예약클릭)',
-  value: `조회 ${Number(partner.views).toLocaleString()} · 예약클릭 ${Number(partner.clicks).toLocaleString()}`
-       + `  ·  파트너 ${partner.partnerCount}개(연동 ${partner.linkedCount})`
-       + (partner.views === 0 && partner.clicks === 0 ? '\n아직 파트너샵으로 유입된 조회·클릭이 없어요' : ''),
-  inline: false,
-}] : [];
+// Sequential GA users, not ratios of independent event totals.
+const range = reportRange(new Date(), process.env.REPORT_END === 'today');
+const auth = new GoogleAuth({ credentials: cred, scopes: ['https://www.googleapis.com/auth/analytics.readonly'] });
+const funnels = await collectFunnels(auth, PROPERTY, range);
+const svg = funnelSvg(funnels, range);
+const png = new Resvg(svg, { font: { loadSystemFonts: true, defaultFontFamily: 'Noto Sans CJK KR' } }).render().asPng();
+const out = process.env.REPORT_OUTPUT_DIR || 'report-output';
+await mkdir(out, { recursive: true });
+await writeFile(join(out, 'funnel.png'), png);
+await writeFile(join(out, 'funnel.svg'), svg);
+await writeFile(join(out, 'funnel.json'), JSON.stringify({ range, funnels }, null, 2));
+const funnelEmbed = {
+  title: '사진 피드 · 순서 기반 사용자 퍼널', color: 0xec4899,
+  description: range.available ? range.startDate + ' ~ ' + range.endDate + (range.provisional ? ' · 오늘 포함 잠정치' : ' · 어제까지 최대 7일') : '새 계측은 2026-12-10부터 시작했습니다. 집계 가능한 날짜가 아직 없습니다.',
+  fields: funnels.map(f => ({ name: f.title, inline: true, value: f.values ?
+    f.values.map((v,i) => f.steps[i].name + ' ' + v.toLocaleString('ko-KR') + '명').join(' → ') + '\n전체 통과 ' + percent(f.values.at(-1), f.values[0]) + (f.note ? '\n' + f.note : '') : f.note })),
+  image: { url: 'attachment://funnel.png' },
+  footer: { text: 'GA Funnel API · 사용자 순서 기준 · 각 단계 최대 24시간 · 네이버 이동은 예약 완료가 아닙니다' },
+};
 
 // SEO 유입 퍼널: 지역 랜딩(seo_landing) → 앱 진입(seo_cta_click). "어디로 들어오는지"
 const CAT_KR = { nail: '네일', hair: '헤어', waxing: '왁싱', eyelash: '속눈썹', pmu: '반영구', massage: '마사지', skincare: '피부', tanning: '태닝' };
@@ -235,22 +241,21 @@ const ownerField = {
 };
 
 const embed = {
-  title: '📊 GA4 일일 리포트 (샥)',
+  title: '📊 GA4 소비자 리포트 · 어제까지',
   color: 0xec4899,
   fields: [
     { name: '어제', value: `활성 ${yUsers.toLocaleString()} · 세션 ${ySessions.toLocaleString()} · 상세조회 ${yViews.toLocaleString()} · 예약클릭 ${yReserve.toLocaleString()} · 평균체류 ${Math.round(yDwell)}초`, inline: false },
     { name: '최근 7일', value: `활성 ${w7Users.toLocaleString()} · 예약클릭 ${w7Reserve.toLocaleString()}`, inline: true },
-    { name: '최근 30일', value: `MAU ${m30Users.toLocaleString()} · 예약클릭 ${m30Reserve.toLocaleString()} · 전환율 ${convRate}`, inline: true },
+    { name: '최근 30일', value: `MAU ${m30Users.toLocaleString()} · 예약클릭 ${m30Reserve.toLocaleString()} · 클릭횟수/상세횟수 ${convRate}(사용자 전환율 아님)`, inline: true },
     { name: '인기 샵 Top5 (7일, 상세조회)', value: shopLines, inline: false },
     seoField,
     appField,
     ownerField,
     { name: '유입 채널 (어제, 세션)', value: yAcqLine, inline: false },
     { name: '유입 채널 Top5 (7일, 세션)', value: `${acqLines}\n※ 스레드·인스타 링크 유입은 소셜로 합산`, inline: false },
-    ...partnerField,
   ],
   timestamp: new Date().toISOString(),
-  footer: { text: 'GA4 Data API' },
+  footer: { text: 'GA4 Data API · 소비자 호스트만 · internal_qa 제외 · 횟수 지표 / 순서 기반 퍼널은 위 그래프' },
 };
 
 console.log(`GA4: 어제 활성 ${yUsers} · 30일 MAU ${m30Users} · 예약클릭(30일) ${m30Reserve}`);
@@ -262,11 +267,13 @@ ${seoField.value}
 ${appField.value}
 ${ownerField.value}`);
 
-if (process.env.DRY_RUN === '1') { console.log('(DRY_RUN — 디스코드 전송 안 함)'); process.exit(0); }
+if (process.env.DRY_RUN === '1') { console.log(JSON.stringify({ range, funnels: funnels.map(({key,status,values,note}) => ({key,status,values,note})) })); console.log('(DRY_RUN — 디스코드 전송 안 함)'); process.exit(funnels.some(f => f.status === 'unavailable') ? 1 : 0); }
 if (!WEBHOOK) { console.error('⚠️ DISCORD_WEBHOOK 없음 — 콘솔 출력만'); process.exit(0); }
-const res = await fetch(WEBHOOK, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ username: '샥 GA4', embeds: [embed] }),
-});
+const form = new FormData();
+form.append('payload_json', JSON.stringify({ username: '샥 GA4', allowed_mentions: { parse: [] },
+  embeds: [funnelEmbed, embed], attachments: [{ id: 0, filename: 'funnel.png', description: 'GA 사용자 순서 기반 퍼널' }] }));
+form.append('files[0]', new Blob([png], { type: 'image/png' }), 'funnel.png');
+const target = new URL(WEBHOOK); target.searchParams.set('wait', 'true');
+const res = await fetch(target, { method: 'POST', body: form, signal: AbortSignal.timeout(30000) });
 if (!res.ok) { console.error('❌ 디스코드 전송 실패', res.status, await res.text()); process.exit(1); }
 console.log('✅ 디스코드 전송 완료');
