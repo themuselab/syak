@@ -34,12 +34,17 @@ export const FUNNELS = [
     { name: '로그인·가입 완료', filterExpression: { orGroup: { expressions: [event('login'), event('sign_up')] } } },
     step('디자인 상세', 'gallery_view', { source: 'portfolio' }),
   ] },
-  ...['partner', 'general'].map(type => ({ key: type, title: type === 'partner' ? '파트너샵 → 네이버' : '일반샵 → 네이버',
-    color: type === 'partner' ? '#10b981' : '#3b82f6', steps: [
-      step('샵 상세', 'shop_view', { shop_type: type }),
-      step('네이버 이동', 'reserve_click', { shop_type: type, reservation_method: 'naver' }),
-    ],
-  })),
+  { key: 'region', title: '지역 페이지 → 샥', color: '#10b981', steps: [
+    step('지역 방문', 'seo_landing', { page_type: 'seo_geo' }),
+    step('샥 이동 클릭', 'seo_cta_click'),
+    step('샥 진입', 'service_enter'),
+    step('샵 상세', 'shop_view'),
+    step('네이버 이동', 'reserve_click', { reservation_method: 'naver' }),
+  ] },
+  { key: 'shops', title: '전체 샵 → 네이버', color: '#3b82f6', steps: [
+    step('샵 상세', 'shop_view'),
+    step('네이버 이동', 'reserve_click', { reservation_method: 'naver' }),
+  ] },
 ];
 export function funnelRequest(definition, range) {
   return { dateRanges: [{ startDate: range.startDate, endDate: range.endDate }], dimensionFilter: consumerFilter,
@@ -56,14 +61,17 @@ export function parseFunnel(report, definition) {
   if (!rows.length) return { ...definition, status: 'empty', values: null, note: '데이터 없음·GA 처리 대기' };
   const values = definition.steps.map((s, i) => {
     const row = rows.find(r => r.dimensionValues?.[stepIndex]?.value?.startsWith(`${i + 1}.`));
+    if (!row) return null;
     const raw = row?.metricValues?.[metricIndex]?.value;
     const value = raw === undefined || raw === '' ? NaN : Number(raw);
     if (!Number.isInteger(value) || value < 0) throw new Error('Incomplete funnel rows');
     return value;
   });
-  if (values.some((v, i) => i > 0 && v > values[i - 1])) throw new Error('Non-monotonic closed funnel');
+  const known = values.filter(v => v !== null);
+  if (!known.length) throw new Error('Unknown step labels');
+  if (known.some((v, i) => i > 0 && v > known[i - 1])) throw new Error('Non-monotonic closed funnel');
   const metadata = table.metadata ?? {};
-  return { ...definition, status: 'ok', values, note: metadata.subjectToThresholding ? 'GA 개인정보 기준값 적용' : '',
+  return { ...definition, status: values.includes(null) ? 'partial' : 'ok', values, note: metadata.subjectToThresholding ? 'GA 개인정보 기준값 적용' : '',
     metadata };
 }
 export async function collectFunnels(auth, property, range, request = fetch) {
@@ -86,15 +94,15 @@ export async function collectFunnels(auth, property, range, request = fetch) {
   }
   return results;
 }
-export const percent = (n, d) => d > 0 ? `${(n / d * 100).toFixed(1)}%` : '—';
+export const percent = (n, d) => n != null && d > 0 ? `${(n / d * 100).toFixed(1)}%` : '—';
 const xml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 export function funnelSvg(results, range) {
   const text = (x, y, value, size = 22, color = '#e2e8f0') => `<text x="${x}" y="${y}" font-size="${size}" fill="${color}">${xml(value)}</text>`;
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1040"><rect width="1200" height="1040" fill="#0f172a"/><g font-family="Noto Sans CJK KR,Malgun Gothic,sans-serif">`;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1240"><rect width="1200" height="1240" fill="#0f172a"/><g font-family="Noto Sans CJK KR,Malgun Gothic,sans-serif">`;
   svg += text(40, 54, '샥 · 사용자 행동 퍼널', 32);
   svg += text(40, 94, `${range.available ? `${range.startDate} ~ ${range.endDate}` : '새 계측 집계일 대기'} · GA 사용자 수${range.provisional ? ' · 오늘 포함 잠정치' : ''}`, 21, '#94a3b8');
   results.forEach((f, index) => {
-    const x = 40 + index % 2 * 570, y = index < 2 ? 126 : 626, height = index < 2 ? 476 : 280;
+    const x = 40 + index % 2 * 570, y = index < 2 ? 126 : 626, height = 476;
     svg += `<rect x="${x}" y="${y}" width="550" height="${height}" rx="18" fill="#1e293b"/>`;
     svg += text(x + 22, y + 42, f.title, 26, f.color);
     if (!f.values) { svg += text(x + 22, y + 100, f.note, 21); return; }
@@ -102,15 +110,15 @@ export function funnelSvg(results, range) {
     f.steps.forEach((s, i) => {
       const sy = y + 86 + i * 70, value = f.values[i];
       svg += text(x + 22, sy, s.name, 21);
-      svg += text(x + 260, sy, `${value.toLocaleString('ko-KR')}명`, 23);
+      svg += text(x + 260, sy, value == null ? '미집계' : value.toLocaleString('ko-KR')+'명', 23);
       if (i) svg += text(x + 380, sy, `이전 대비 ${percent(value, f.values[i - 1])}`, 16, '#cbd5e1');
       svg += `<rect x="${x + 22}" y="${sy + 12}" width="506" height="17" rx="5" fill="#334155"/>`;
       if (first && value) svg += `<rect x="${x + 22}" y="${sy + 12}" width="${506 * value / first}" height="17" rx="5" fill="${f.color}"/>`;
     });
     svg += text(x + 22, y + height - 20, `전체 통과 ${percent(f.values.at(-1), first)}${f.note ? ` · ${f.note}` : ''}`, 19, '#94a3b8');
   });
-  svg += text(40, 945, '순서대로 행동한 사용자 · 각 단계 간 최대 24시간 · 소비자 웹·앱 웹뷰', 21);
-  svg += text(40, 978, '네이버 이동 ≠ 예약 완료 · 샵 유형별 사용자 퍼널이며 동일 샵 연속 행동은 보장하지 않음', 19, '#94a3b8');
-  svg += text(40, 1010, 'GA 처리 지연·기준값 적용 가능 · internal_qa 유입 제외 · 원시 검색어·개인정보 미포함', 19, '#94a3b8');
+  svg += text(40, 1145, '순서대로 행동한 사용자 · 각 단계 간 최대 24시간 · 소비자 웹·앱 웹뷰', 21);
+  svg += text(40, 1178, '네이버 이동 ≠ 예약 완료 · 미집계는 GA에서 해당 단계를 반환하지 않은 경우', 19, '#94a3b8');
+  svg += text(40, 1210, 'GA 처리 지연·기준값 적용 가능 · internal_qa 유입 제외 · 원시 검색어·개인정보 미포함', 19, '#94a3b8');
   return svg + '</g></svg>';
 }

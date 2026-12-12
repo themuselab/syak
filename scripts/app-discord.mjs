@@ -20,11 +20,8 @@ const m = await r.json();
 // 항목별 조회 실패는 null → '-'
 const n = v => (v == null ? '-' : Number(v).toLocaleString());
 const p = m.partner;
-const convRate = p.totalCodes ? `${Math.round((p.totalCodesUsed / p.totalCodes) * 100)}%` : '-';
 
 const stamp = `최근 ${m.hours}시간 · 서버 DB 집계`;
-// 비율(0~1) → "12.5%", 값 없으면 '-'
-const pct = (v) => (v == null ? '-' : `${(Number(v) * 100).toFixed(1)}%`);
 
 const embeds = [
   {
@@ -34,18 +31,7 @@ const embeds = [
       { name: '👤 신규 가입', value: `신규 ${n(m.users.new)}명 (누적 ${n(m.users.total)}명)`, inline: true },
       { name: '⭐ 즐겨찾기', value: `추가 ${n(m.favorites.added ?? m.favorites.new)} · 해제 ${n(m.favorites.removed)} (누적 ${n(m.favorites.total)}개)`, inline: true },
       { name: '📍 관심 동네 설정', value: `이번 기간 ${n(m.regionSet)}명 (누적 ${n(m.users.regionSet)}명)`, inline: true },
-      { name: '📊 행동·전환 분석', value: '사진 피드·로그인·샵 상세·네이버 이동은 별도 GA4 리포트의 그래프에서 확인하세요. DB 횟수와 합산하지 않습니다.', inline: false },
       { name: '📲 푸시 등록 기기', value: `${n(m.users.pushDevices)}대`, inline: true },
-    ],
-    footer: { text: stamp },
-  },
-  {
-    title: '🔔 빈자리 알림',
-    color: 0xf59e0b,
-    fields: [
-      { name: '알림 발송', value: `${n(m.notifications.sent)}건 (안 읽음 ${n(m.notifications.unread)})`, inline: true },
-      { name: '푸시 발송·열람', value: `발송 ${n(m.push?.sent)} · 열람 ${n(m.push?.opened)} (${pct(m.push?.openRate)})`, inline: true },
-      { name: '빈자리 알림 신청', value: `신청 ${n(m.slotAlerts?.created)} · 알림 받음 ${n(m.slotAlerts?.notified)}`, inline: true },
     ],
     footer: { text: stamp },
   },
@@ -53,22 +39,14 @@ const embeds = [
     title: '🤝 파트너 현황',
     color: 0x10b981,
     fields: [
-      { name: '🤝 등록된 파트너샵', value: `${n(p.partnerShops)}곳 (앱에 파트너 핀·배지·빈자리 알림)`, inline: false },
-      { name: '✅ 활성 파트너샵', value: `${n(p.activePartners)}곳 (샵 연결 + 최근 30일 빈자리 등록)`, inline: false },
-      { name: '🎉 사장님이 성사 표시한 예약', value: `${n(p.ownerSlots?.reserved)}건 (네이버 실제 예약 완료 건수와 별개)`, inline: false },
-      { name: '사장님 계정', value: `총 ${n(p.owners)}명 · 샵 연결 ${n(p.linked)}명`, inline: true },
-      { name: '신규 사장님', value: `${n(p.newOwners)}명`, inline: true },
-      { name: '인증코드', value: `${n(p.codesIssued)}개 발급 · ${n(p.codesUsed)}개 사용 · ${n(p.codesOpen)}개 대기`, inline: false },
-      { name: '코드 전체 사용률', value: `${n(p.totalCodesUsed)}/${n(p.totalCodes)} (${convRate})`, inline: true },
-      { name: '사장님 등록 빈자리', value: `신규 ${n(p.ownerSlotsNew)}개 · 총 ${n(p.ownerSlotsTotal)}개`, inline: true },
-      { name: '전체 샵 / 오늘 이후 빈자리', value: `샵 ${n(m.catalog.shops)}개 · 빈자리 ${n(m.catalog.openSlots)}개`, inline: false },
+      { name: '등록된 파트너샵', value: n(p.partnerShops)+'곳', inline: true },
+      { name: '전체 매장', value: n(m.catalog.shops)+'곳', inline: true },
     ],
     footer: { text: stamp },
   },
 ];
 
-console.log(`앱 지표: 신규가입 ${n(m.users.new)} · 상세조회 ${n(m.views.total)} · 알림 ${n(m.notifications.sent)}`);
-console.log(JSON.stringify(m, null, 2));
+console.log(JSON.stringify(embeds, null, 2));
 
 if (process.env.DRY_RUN === '1' || !WEBHOOK) { console.log('(DRY_RUN — 디스코드 전송 안 함)'); process.exit(0); }
 const res = await fetch(WEBHOOK, {

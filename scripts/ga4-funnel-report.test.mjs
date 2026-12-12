@@ -8,21 +8,24 @@ test('KST, seven complete days, and rollout clamp prevent invented historical ze
   assert.deepEqual(reportRange(new Date('2026-12-20T00:00:00Z')), {startDate:'2026-12-13',endDate:'2026-12-19',available:true,provisional:false});
   assert.equal(reportRange(new Date('2026-12-10T00:00:00Z'),true).startDate,'2026-12-10');
 });
-test('closed sequence excludes internal QA and scopes partner on BOTH steps',()=>{
+test('closed sequence excludes internal QA and tracks regional entry separately from clicks',()=>{
   const body=funnelRequest(FUNNELS[2],reportRange(new Date('2026-12-20')));
   assert.equal(body.funnel.isOpenFunnel,false);
   assert.equal(body.funnel.steps[1].withinDurationFromPriorStep,'86400s');
-  for(const s of body.funnel.steps) assert.ok(JSON.stringify(s).includes('partner'));
+  assert.deepEqual(body.funnel.steps.map(s=>s.filterExpression.funnelEventFilter.eventName), ['seo_landing','seo_cta_click','service_enter','shop_view','reserve_click']);
   assert.ok(JSON.stringify(body.dimensionFilter).includes('internal_qa'));
-  assert.ok(JSON.stringify(body.funnel.steps[1]).includes('naver'));
+  assert.ok(JSON.stringify(body.funnel.steps[4]).includes('naver'));
   assert.ok(JSON.stringify(FUNNELS[1].steps[2]).includes('sign_up'));
 });
 test('missing, increasing, invalid and zero-denominator data cannot look like valid conversion',()=>{
-  assert.deepEqual(parseFunnel(fixture([10,2]),FUNNELS[2]).values,[10,2]);
-  assert.throws(()=>parseFunnel(fixture([1,2]),FUNNELS[2]));
-  assert.throws(()=>parseFunnel(fixture([10]),FUNNELS[2]));
-  assert.throws(()=>parseFunnel(fixture([10,'bad']),FUNNELS[2]));
-  assert.equal(parseFunnel(fixture([]),FUNNELS[2]).status,'empty');
+  assert.deepEqual(parseFunnel(fixture([10,2]),FUNNELS[3]).values,[10,2]);
+  assert.throws(()=>parseFunnel(fixture([1,2]),FUNNELS[3]));
+  const partial=parseFunnel(fixture([10]),FUNNELS[3]);
+  assert.deepEqual(partial.values,[10,null]);
+  assert.equal(percent(null,10),'—');
+  assert.ok(funnelSvg([partial],{}).includes('미집계'));
+  assert.throws(()=>parseFunnel(fixture([10,'bad']),FUNNELS[3]));
+  assert.equal(parseFunnel(fixture([]),FUNNELS[3]).status,'empty');
   assert.equal(percent(0,0),'—');
 });
 test('pre-rollout skips API; a failed funnel remains unavailable rather than zero',async()=>{

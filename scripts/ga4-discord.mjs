@@ -102,7 +102,6 @@ const [
   w7Users, w7Reserve,
   m30Users, m30Reserve, m30Views,
   topShops, acq, yAcq,
-  ySeoLand, ySeoCta, w7SeoLand, w7SeoCta, topSeoPages,
   yAppClick, w7AppClick, appByPlacement,
   w7OwnerUsers, w7OwnerFromSeo, w7OwnerCta, w7OwnerInquiry, ownerPages,
 ] = await Promise.all([
@@ -121,11 +120,6 @@ const [
   channels({ start: '7daysAgo' }),
   channels(YtoD),
   // SEO 유입 퍼널 (지역 랜딩 페이지)
-  metric('eventCount', { ...YtoD, event: 'seo_landing' }),
-  metric('eventCount', { ...YtoD, event: 'seo_cta_click' }),
-  metric('eventCount', { start: '7daysAgo', event: 'seo_landing' }),
-  metric('eventCount', { start: '7daysAgo', event: 'seo_cta_click' }),
-  top('pagePath', 'eventCount', { start: '7daysAgo', event: 'seo_landing', limit: 10 }),
   // 앱 유입: SEO 페이지의 App Store 버튼(app_install_click)
   metric('eventCount', { ...YtoD, event: 'app_install_click' }),
   metric('eventCount', { start: '7daysAgo', event: 'app_install_click' }),
@@ -161,7 +155,7 @@ const shopLines = topShops.length
 // 유입 경로: 미확인/처리중 값은 '미확인'으로 합치고, 채널은 한글 라벨로
 const CHANNEL_KR = {
   'Direct': '직접 유입', 'Organic Social': '소셜(인스타 등)', 'Referral': '추천 링크',
-  'Organic Search': '검색', 'Paid Social': '소셜 광고', 'Paid Search': '검색 광고',
+  'AI Assistant': 'AI 답변', 'Organic Search': '검색', 'Paid Social': '소셜 광고', 'Paid Search': '검색 광고',
   'Unassigned': '미확인', '(not set)': '미확인', '(data not available)': '미확인',
 };
 const acqTop = (rows) => {
@@ -190,35 +184,47 @@ await writeFile(join(out, 'funnel.png'), png);
 await writeFile(join(out, 'funnel.svg'), svg);
 await writeFile(join(out, 'funnel.json'), JSON.stringify({ range, funnels }, null, 2));
 const funnelEmbed = {
-  title: '사진 피드 · 순서 기반 사용자 퍼널', color: 0xec4899,
+  title: '지역 유입과 사진 피드 · 사용자 퍼널', color: 0xec4899,
   description: range.available ? range.startDate + ' ~ ' + range.endDate + (range.provisional ? ' · 오늘 포함 잠정치' : ' · 어제까지 최대 7일') : '새 계측은 2026-12-10부터 시작했습니다. 집계 가능한 날짜가 아직 없습니다.',
   fields: funnels.map(f => ({ name: f.title, inline: true, value: f.values ?
-    f.values.map((v,i) => f.steps[i].name + ' ' + v.toLocaleString('ko-KR') + '명').join(' → ') + '\n전체 통과 ' + percent(f.values.at(-1), f.values[0]) + (f.note ? '\n' + f.note : '') : f.note })),
+    f.values.map((v,i) => f.steps[i].name + ' ' + (v == null ? '미집계' : v.toLocaleString('ko-KR') + '명')).join(' → ') + '\n전체 통과 ' + percent(f.values.at(-1), f.values[0]) + (f.note ? '\n' + f.note : '') : f.note })),
   image: { url: 'attachment://funnel.png' },
   footer: { text: 'GA Funnel API · 사용자 순서 기준 · 각 단계 최대 24시간 · 네이버 이동은 예약 완료가 아닙니다' },
 };
 
-// SEO 유입 퍼널: 지역 랜딩(seo_landing) → 앱 진입(seo_cta_click). "어디로 들어오는지"
-const CAT_KR = { nail: '네일', hair: '헤어', waxing: '왁싱', eyelash: '속눈썹', pmu: '반영구', massage: '마사지', skincare: '피부', tanning: '태닝' };
-const catAgg = new Map();
-const seoPageRows = [];
-for (const p of topSeoPages) {
-  const m = /^\/([a-z]+)(?:\/([a-z-]+))?\/?$/.exec(p.key || '');
-  if (!m || !CAT_KR[m[1]]) continue;
-  const cat = CAT_KR[m[1]];
-  catAgg.set(cat, (catAgg.get(cat) ?? 0) + p.value);
-  if (m[2]) seoPageRows.push({ label: `${cat} ${m[2]}`, v: p.value });
+// Attribute later events to the session's first page, including direct shop links.
+async function regionalSessions() {
+  const events = ['session_start','seo_cta_click','service_enter','shop_view','reserve_click'];
+  const [report] = await runReport({
+    property: PROPERTY, dateRanges: [{ startDate: '7daysAgo', endDate: 'yesterday' }],
+    dimensions: ['landingPage','sessionDefaultChannelGroup','eventName'].map(name=>({name})),
+    metrics: [{name:'sessions'}], limit: 100000,
+    dimensionFilter: {andGroup:{expressions:[consumerFilter,
+      {filter:{fieldName:'landingPage',stringFilter:{matchType:'FULL_REGEXP',value:'/(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/[a-z0-9-]+/?'}}},
+      {filter:{fieldName:'eventName',inListFilter:{values:events}}}
+    ]}},
+  });
+  if(report.rowCount > (report.rows ?? []).length) throw Error('Incomplete region report');
+  const pages=new Map(), channels=new Map();
+  for(const row of report.rows ?? []) {
+    const [path,channel,event]=row.dimensionValues.map(d=>d.value);
+    if(!/^[/][a-z]+[/][a-z0-9-]+[/]?$/.test(path)) continue;
+    const group=channel==='Organic Search'?'자연 검색':channel==='AI Assistant'?'AI 답변':'기타';
+    for(const [map,key] of [[pages,path.replace(/[/]$/,'')],[channels,group]]) {
+      if(!map.has(key)) map.set(key,events.map(()=>0));
+      map.get(key)[events.indexOf(event)]+=num(row.metricValues[0].value);
+    }
+  }
+  const line=([key,counts])=>key+'  '+counts.join(' / ');
+  const topPages=[...pages].sort((a,b)=>b[1][0]-a[1][0]).slice(0,8);
+  const lines=['첫 방문 주소 기준 · 각 행동이 있었던 세션 수','시작 / 샥 이동 클릭 / 샥 진입 / 샵 상세 / 예약 클릭',
+    ...['자연 검색','AI 답변','기타'].map(k=>channels.has(k)?line([k,channels.get(k)]):k+' 집계 없음'),
+    '지역별 상위 8곳',...topPages.map(line),'각 열은 독립 집계 · AI 답변은 GA가 식별한 유입만 포함'];
+  return lines.join('\n');
 }
-const seoCtr = w7SeoLand ? ((w7SeoCta / w7SeoLand) * 100).toFixed(1) + '%' : '-';
-const catLine = [...catAgg.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toLocaleString()}`).join(' · ') || '-';
-const seoPagesLine = seoPageRows.length
-  ? seoPageRows.slice(0, 5).map((r, i) => `${i + 1}. ${r.label} — ${r.v.toLocaleString()}`).join('\n')
-  : '아직 지역 페이지 유입이 없어요';
 const seoField = {
-  name: '🔎 SEO 유입 현황 (지역 랜딩 · 횟수)',
-  value: `어제: 랜딩 ${ySeoLand.toLocaleString()} · CTA클릭 ${ySeoCta.toLocaleString()}\n`
-       + `7일: 랜딩 ${w7SeoLand.toLocaleString()} · CTA클릭 ${w7SeoCta.toLocaleString()} · 클릭횟수/랜딩횟수 ${seoCtr}\n`
-       + `카테고리(7일): ${catLine}\n인기 유입 페이지(7일):\n${seoPagesLine}`,
+  name: '지역 페이지로 시작한 방문 · 최근 7일',
+  value: await regionalSessions().catch(e=>{console.error('Regional sessions',e.message);return '지역별 세션 조회 실패';}),
   inline: false,
 };
 
