@@ -4,10 +4,12 @@ import { slugFor } from './_romanize.js';
 export const SITE = 'https://www.themuselab.kr';
 export const EDITED_AT = '2026-12-08T00:00:00+09:00';
 const raw = JSON.parse(readFileSync(new URL('./regions.json', import.meta.url), 'utf8'));
+const exclusions = JSON.parse(readFileSync(new URL('./seo-exclusions.json', import.meta.url), 'utf8'));
 const suppressed = new Set(JSON.parse(readFileSync(new URL('./catalog-suppressions.json', import.meta.url), 'utf8')).map(String));
 export const categories = Object.fromEntries(Object.entries(raw.categories).filter(([cat]) => CATEGORIES[cat]).map(([cat, value]) => [cat, {
   ...value, data: Object.fromEntries(Object.entries(value.data).map(([region, entry]) => [region, {
-    ...entry, shops: entry.shops.filter(shop => !suppressed.has(String(shop.id))),
+    ...entry, shops: entry.shops.filter(shop => !suppressed.has(String(shop.id))
+      && !exclusions[cat]?.[region]?.includes(String(shop.id))),
   }]).filter(([, entry]) => entry.shops.length >= 5)),
 }]));
 export const jsonLd = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');

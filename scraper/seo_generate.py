@@ -31,6 +31,7 @@ SITE = "https://www.themuselab.kr"
 ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "api"
 SUPPRESSED_IDS = set(json.loads((API / "catalog-suppressions.json").read_text(encoding="utf-8")))
+SEO_EXCLUSIONS = json.loads((API / "seo-exclusions.json").read_text(encoding="utf-8"))
 MIN_SHOPS = 5   # 이보다 적으면 페이지 안 만듦(thin content 방지)
 TOP_N = 40      # 페이지당 표시 샵 수
 
@@ -159,7 +160,8 @@ def main():
     for ko, cat in CATEGORIES.items():
         data, order, saeng = {}, [], []
         for gu in REGIONS:
-            shops = buckets.get((ko, gu), [])
+            excluded = SEO_EXCLUSIONS.get(cat, {}).get(gu, [])
+            shops = [s for s in buckets.get((ko, gu), []) if str(s["id"]) not in excluded]
             if len(shops) < MIN_SHOPS:
                 continue
             entry = {"shops": to_shops(shops)}

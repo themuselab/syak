@@ -5,6 +5,11 @@ import sitemap from '../api/sitemap.js';
 import {categories, pages, jsonLd, modifiedAt, observedAt} from '../api/_seo-data.js';
 import {slugFor} from '../api/_romanize.js';
 function render(query, fn=handler) {const result={headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};fn({query},result);return result;}
+test('Goyang waxing excludes the delisted shop from HTML and structured data',()=>{
+  const {statusCode,body}=render({cat:'waxing',gu:'goyang'});
+  assert.equal(statusCode,200);
+  assert.doesNotMatch(body,/1219911866|캐리랩 라이콘스파에센셜/);
+});
 test('every listed page has matching canonical, visible FAQ and parseable safe structured data',()=>{
   const urls=new Set();
   for(const [cat,c] of Object.entries(categories))for(const [region,entry] of Object.entries(c.data)) {
