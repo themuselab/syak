@@ -13,6 +13,16 @@ class NationwideTests(unittest.TestCase):
         get.assert_called_once_with("/internal/shops/public-metadata?kind=slots&part=8&limit=4")
         self.assertEqual([s["lane"] for s in selected],[0,1,0,1])
 
+    def test_place_hold_does_not_pause_booking(self):
+        from unittest.mock import Mock
+        place, booking = Mock(), Mock()
+        place.before.side_effect = refresh.SourcePaused('cooldown')
+        with self.assertRaises(refresh.NoticeDeferred):
+            refresh.fast_slots({'id':'1','availability_notice':True}, booking, place)
+        booking.blocked.assert_not_called()
+        with patch.object(refresh,'slots_for',return_value=None):
+            self.assertEqual(refresh.fast_slots({'id':'2'},booking,place)[0], 'no-booking-item')
+
     def test_empty_calendar_is_not_stale(self):
         now=datetime.now(timezone.utc)
         groups=[dict(partner=p,targets=1,fresh=1,updated_day=1,attempts_day=1,

@@ -17,6 +17,7 @@ from slot_ingest import (api_get, api_post, notify_new_slots, QUERY, GQL, decode
                          HourlyScheduleUnavailable, ScheduleAccessRestricted)
 
 import partner_source_gate as source_gate
+from general_source_budget import SourceBudget, SourcePaused
 from photo_policy import allows_photos
 
 KST = timezone(timedelta(hours=9))
@@ -128,16 +129,12 @@ def slots_for(shop, start, end, deadline=None, after_request=None, before_reques
     return {"startDate": start, "endDate": end, "slots": [{"date": d, "startTime": t} for d, t in sorted(all_slots)], "summary": summary}
 
 
-def event_for(shop, deadline=None):
+def event_for(shop, deadline=None, budget=None):
     from enrich_events import parse_event, UA
     item = (shop.get("item_ids") or [shop.get("item_id")])[0]
     if not shop.get("biz_id") or not item:
         return None
     url = f"https://m.booking.naver.com/booking/{shop.get('biz_type') or 13}/bizes/{shop['biz_id']}/items/{item}"
-    budget = None
-    if source_gate.enabled():
-        from general_source_budget import SourceBudget
-        budget = SourceBudget(deadline or time.monotonic()+30, source="booking")
     for attempt in range(2):
         if budget:
             budget.before("booking")
@@ -174,6 +171,7 @@ def fast():
                warning=bool(deferred or errors or budget))
         return errors + int(degraded)
     # Each kind fetches its own live membership list. A page holds at most 50 shops.
+    event_budget = SourceBudget(deadline, source="booking") if source_gate.enabled() else None
     collectors = [("events", event_for)]
     if os.environ.get("PARTNER_SLOT_COLLECTOR", "github") == "github":
         collectors.append(("slots", slots_for))
@@ -190,7 +188,7 @@ def fast():
                 collecting = True
                 try:
                     today = datetime.now(KST).date()
-                    data = collect(shop, today.isoformat(), (today + timedelta(days=2)).isoformat(), deadline) if kind == "slots" else collect(shop, deadline=deadline)
+                    data = collect(shop, today.isoformat(), (today + timedelta(days=2)).isoformat(), deadline) if kind == "slots" else collect(shop, deadline=deadline, budget=event_budget)
                     if data is None:
                         continue
                     collecting = False
@@ -208,6 +206,8 @@ def fast():
                                 notify_new_slots({str(shop["id"]): times})
                             except Exception:
                                 print(f"Notification failed for {shop['id']}; data committed", flush=True)
+                except SourcePaused:
+                    return finish(budget=True)
                 except source_gate.PartnerSourcePaused:
                     raise
                 except HourlyScheduleUnavailable:

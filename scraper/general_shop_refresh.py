@@ -66,12 +66,25 @@ def metadata(shop,budget):
     return 'observed',data
 
 
-def fast_slots(shop,budget):
+class NoticeDeferred(Exception):
+    """Place verification could not run; retain the previous snapshot."""
+
+
+def fast_slots(shop,budget,place_budget=None):
     sid=str(shop['id'])
     notice=shop.get('notice_status')=='notice_present' or shop.get('availability_notice') is True
     if notice:
-        budget.before('place')
-        _,notice_now,_=parse_place(request_html(sid),sid)
+        place = place_budget or budget
+        try:
+            place.before('place')
+            _,notice_now,_=parse_place(request_html(sid),sid)
+        except SourcePaused as exc:
+            raise NoticeDeferred() from exc
+        except (HTTPError, Pause) as exc:
+            if isinstance(exc, HTTPError) and exc.code not in (401,403,429,503):
+                raise
+            place.blocked(exc)
+            raise NoticeDeferred() from None
     else:
         notice_now=False
     start=datetime.now(KST).date()
@@ -124,6 +137,7 @@ def main():
     kind=args.kind
     limit=max(1,min(480,int(os.getenv("BATCH_LIMIT") or (400 if kind=="slots" else 70))))
     budget=SourceBudget(time.monotonic()+max(30,min(510,int(os.getenv("RUN_SECONDS") or 510))), source='booking' if kind=='slots' else 'place')
+    place_budget=SourceBudget(budget.deadline,source="place")
     counts=Counter()
     targets=[]
     reason=None
@@ -139,7 +153,14 @@ def main():
             observed=stamp()
             shop['_at']=observed
             try:
-                outcome,data=(metadata if kind=='metadata' else fast_slots)(shop,budget)
+                if kind=='metadata':
+                    outcome,data=metadata(shop,budget)
+                else:
+                    try:
+                        outcome,data=fast_slots(shop,budget,place_budget)
+                    except NoticeDeferred:
+                        reason='Notice checks deferred'
+                        continue
             except (Pause,ScheduleAccessRestricted) as exc:
                 budget.blocked(exc)
                 raise SourcePaused('Source restriction persisted') from None
