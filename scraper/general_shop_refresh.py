@@ -1,5 +1,7 @@
 """Bounded ordinary-shop metadata and near-term availability with serial source access."""
+import os
 import argparse
+from collection_report import report_run
 import json
 import re
 import time
@@ -92,11 +94,11 @@ def fast_slots(shop,budget):
     return ('updated' if result['applied'] else 'not-eligible'),{}
 
 
-def due_targets(kind, limit=64):
+def due_targets(kind, limit=64, nationwide=False):
     # Scheduling delays can repeatedly land on the same wall-clock partition.
     # The private queries retrieve only due shops. Each source request remains serial.
     lanes = [[], []]
-    for part in range(8):
+    for part in ([8] if nationwide else range(8)):
         page = api_get(f'/internal/shops/public-metadata?kind={kind}&part={part}&limit={limit}')
         if not page['ready']:
             return None
@@ -120,16 +122,20 @@ def main():
     parser.add_argument('kind',choices=['slots','metadata'])
     args=parser.parse_args()
     kind=args.kind
-    budget=SourceBudget(time.monotonic()+510, source='booking' if kind=='slots' else 'place')
+    limit=max(1,min(480,int(os.getenv("BATCH_LIMIT") or (400 if kind=="slots" else 70))))
+    budget=SourceBudget(time.monotonic()+max(30,min(510,int(os.getenv("RUN_SECONDS") or 510))), source='booking' if kind=='slots' else 'place')
     counts=Counter()
+    targets=[]
+    reason=None
+    priority=0
     try:
         budget.check()
-        targets=due_targets(kind)
+        targets=due_targets(kind, limit, nationwide=True)
         if targets is None:
-            print('Public candidate seed pending')
-            return
+            raise RuntimeError('Refresh queue unavailable')
         for shop in targets:
             budget.check()
+            priority+=int(shop['lane']==0)
             observed=stamp()
             shop['_at']=observed
             try:
@@ -154,8 +160,14 @@ def main():
                 raise RuntimeError('Invalid internal refresh acknowledgement')
             counts[outcome if result['applied'] else 'skipped_changed'] += 1
     except SourcePaused as pause:
-        print(str(pause))
-    print(json.dumps({'kind':kind,'counts':counts}))
+        reason=str(pause)
+    completed=sum(counts.values())
+    report_run('전국 예약 슬롯' if kind=='slots' else '일반샵 정보', targets=len(targets),
+               priority=priority, completed=completed, deferred=len(targets)-completed,
+               updated=counts['updated' if kind=='slots' else 'observed'],
+               outcomes=dict(counts), reason=reason, source_status=budget.restriction_status)
+    if budget.restriction_status:
+        raise SystemExit(1)
 
 
 if __name__=='__main__':

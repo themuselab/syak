@@ -1,7 +1,7 @@
 name: Resolve public shop candidates
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '47 */6 * * *'
   workflow_dispatch: {}
 permissions:
   contents: read

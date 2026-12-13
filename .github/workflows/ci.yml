@@ -7,6 +7,15 @@ on:
     branches: [main, develop]
 
 jobs:
+  scraper-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install --only-binary=:all: Pillow==13.0.0
+      - run: python -m unittest discover -s scraper -p 'test_*.py'
   lint-build:
     name: Lint & Build
     runs-on: ubuntu-latest

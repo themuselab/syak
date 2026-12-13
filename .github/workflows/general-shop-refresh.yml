@@ -1,22 +1,28 @@
-name: general-shop-refresh
-run-name: general-shop-refresh-${{ inputs.kind || (github.event.schedule == '9,24,39,54 * * * *' && 'metadata' || 'slots') }}
+name: nationwide-slots-and-metadata
+run-name: nationwide-slots-and-metadata-${{ inputs.kind || (github.event.schedule == '9,39 * * * *' && 'metadata' || 'slots') }}
 
 on:
   schedule:
-    - cron: '1,16,31,46 * * * *'
-    - cron: '9,24,39,54 * * * *'
+    - cron: '1,11,21,31,41,51 * * * *'
+    - cron: '9,39 * * * *'
   workflow_dispatch:
     inputs:
       kind:
         type: choice
         options: [slots, metadata]
         default: slots
+      limit:
+        description: Maximum shops (1-480)
+        default: '12'
+      seconds:
+        description: Time budget (30-510 seconds)
+        default: '120'
 
 permissions:
   contents: read
 
 concurrency:
-  group: general-shop-${{ inputs.kind || (github.event.schedule == '9,24,39,54 * * * *' && 'metadata' || 'slots') }}
+  group: general-shop-${{ inputs.kind || (github.event.schedule == '9,39 * * * *' && 'metadata' || 'slots') }}
   cancel-in-progress: false
 
 jobs:
@@ -32,5 +38,7 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
-          KIND: ${{ inputs.kind || (github.event.schedule == '9,24,39,54 * * * *' && 'metadata' || 'slots') }}
+          BATCH_LIMIT: ${{ inputs.limit }}
+          RUN_SECONDS: ${{ inputs.seconds }}
+          KIND: ${{ inputs.kind || (github.event.schedule == '9,39 * * * *' && 'metadata' || 'slots') }}
         run: python scraper/general_shop_refresh.py "$KIND"

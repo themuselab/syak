@@ -2,7 +2,7 @@ name: event-ingest
 
 on:
   schedule:
-    - cron: "30 */3 * * *"
+    - cron: "33 */6 * * *"
   workflow_dispatch: {} # 수동 실행 버튼
 
 concurrency:
@@ -23,5 +23,5 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           NUM_SHARDS: "4"
-          BUDGET_SEC: "840"
-        run: SHARD=$(( $(date -u +%s) / 10800 % 4 )) python scraper/enrich_events.py
+          BUDGET_SEC: "300"
+        run: SHARD=$(( $(date -u +%s) / 21600 % 4 )) python scraper/enrich_events.py

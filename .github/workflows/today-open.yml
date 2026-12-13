@@ -1,4 +1,4 @@
-name: today-open-refresh
+name: slot-availability-reconcile
 
 # 초록핀(today_open) 재계산 전용 — 네이버 호출 없이 백엔드(RDS) 재계산만.
 # 무거운 slot-ingest와 분리해 타임아웃/차단과 무관하게 자주 돌린다.

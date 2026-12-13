@@ -55,7 +55,7 @@ def main():
         counts["reason"] = str(exc)
     counts["deferred"] = counts["targets"] - counts["attempted"]
     report_run("파트너 예약 슬롯", **counts)
-    return 1 if counts["failed"] else 0
+    return 1 if counts["failed"] or budget.restriction_status else 0
 
 
 if __name__ == "__main__":

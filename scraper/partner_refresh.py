@@ -134,7 +134,13 @@ def event_for(shop, deadline=None):
     if not shop.get("biz_id") or not item:
         return None
     url = f"https://m.booking.naver.com/booking/{shop.get('biz_type') or 13}/bizes/{shop['biz_id']}/items/{item}"
+    budget = None
+    if source_gate.enabled():
+        from general_source_budget import SourceBudget
+        budget = SourceBudget(deadline or time.monotonic()+30, source="booking")
     for attempt in range(2):
+        if budget:
+            budget.before("booking")
         remaining = deadline - time.monotonic() if deadline is not None else 15
         if remaining <= 0:
             raise TimeoutError("Event budget exhausted; preserving previous event")
@@ -230,7 +236,7 @@ def fast():
 async def details():
     from playwright.async_api import async_playwright
     from enrich_details import fetch_reviews
-    from sync_partners import fetch_photos, rep_price, tier, UA
+    from sync_partners import rep_price, tier, UA
     from build_read_model import build_summary, build_detail
     errors = 0
     deadline = time.monotonic() + BUDGET
@@ -257,32 +263,27 @@ async def details():
                         review_valid = await page.evaluate("() => Object.keys(window.__APOLLO_STATE__?.ROOT_QUERY || {}).some(k => /visitorReviews/i.test(k)) || Object.values(window.__APOLLO_STATE__ || {}).some(v => v?.__typename === 'VisitorReview')")
                         if not review_valid:
                             reviews = None
-                        photos = await fetch_photos(page, shop["id"], scrolls=2)
+                        # Partner details must not replace reviewed images with raw URLs.
+                        photos = None
                         record = {"id": str(shop["id"]), "name": shop["name"], "categories": shop.get("categories") or [shop.get("category")], "gus": [shop.get("gu")], **detail}
                         record["visitorReviews"] = reviews or []
                         record["images"] = {"representative": detail.get("repImage"), "gallery": photos or [], "menu": detail.get("menuImages") or [], "review": [u for r in reviews or [] for u in r.get("images") or []][:30]}
                         price = rep_price(record.get("menus"))
                         model = build_detail(record, build_summary(record, price))
                         patch = {k: v for k, v in model.items() if k in {"sourceCategory", "sourceCategoryCodeList", "roadAddress", "hoursText", "conveniences", "instagram", "phone", "menus", "images", "reviews", "reviewTotal", "blogReviewTotal", "reservationRoutes"} and v is not None}
-                        if not patch["images"].get("representative"):
-                            patch["images"].pop("representative", None)
                         if reviews is None:
                             patch.pop("reviews", None)
-                            patch["images"].pop("review", None)
-                        # Empty/error photo extraction is ambiguous; preserve previous gallery.
-                        if not photos:
-                            patch["images"].pop("gallery", None)
-                        if detail.get("menus") is None:
-                            patch.pop("menus", None)
-                        if detail.get("menuImages") is None:
-                            patch["images"].pop("menu", None)
                         if detail.get("visitorReviewsTotal") is None:
                             patch.pop("reviewTotal", None)
                         if detail.get("cafeBlogReviewsTotal") is None:
                             patch.pop("blogReviewTotal", None)
                         blob = json.dumps(apollo)
                         booking = re.search(r"booking/(\d+)/bizes/(\d+)/items/(\d+)", blob)
-                        payload = {"detail": patch, "name": detail.get("name_detail"), "representative_image": detail.get("repImage"), "review_count": detail.get("visitorReviewsTotal"), "min_price": price, "price_tier": tier(price) if price is not None else None}
+                        patch.pop("images", None)
+                        for review in patch.get("reviews") or []:
+                            if isinstance(review, dict):
+                                review.pop("images", None)
+                        payload = {"detail": patch, "name": detail.get("name_detail"), "review_count": detail.get("visitorReviewsTotal"), "min_price": price, "price_tier": tier(price) if price is not None else None}
                         try:
                             lat, lng = float(detail.get("y")), float(detail.get("x"))
                             if -90 <= lat <= 90 and -180 <= lng <= 180:

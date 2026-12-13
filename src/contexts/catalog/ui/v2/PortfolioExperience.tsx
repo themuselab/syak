@@ -345,12 +345,12 @@ export default function PortfolioExperience() {
                 <span className="v2-filter-divider" aria-hidden="true" />
                 {categories.map((category) => (
                   <button
-                    className={`v2-chip ${filters.category === (category === "전체" ? "" : category) ? "selected" : ""}`}
+                    className={`v2-chip ${filters.category === category ? "selected" : ""}`}
                     key={category}
                     onClick={() =>
                       setFilters((f) => ({
                         ...f,
-                        category: category === "전체" ? "" : category,
+                        category: f.category === category ? "" : category,
                       }))
                     }
                   >

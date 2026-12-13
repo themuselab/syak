@@ -2,8 +2,8 @@ name: partner-sync
 
 on:
   schedule:
-    - cron: "3-58/5 * * * *"
-    - cron: "11 * * * *"
+    - cron: "23 * * * *"
+    - cron: "37 */6 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -16,11 +16,11 @@ permissions:
 
 env:
   PARTNER_SOURCE_GUARD: "1"
-  PARTNER_SLOT_COLLECTOR: ${{ vars.PARTNER_SLOT_COLLECTOR || 'github' }}
+  PARTNER_SLOT_COLLECTOR: "dedicated"
 
 jobs:
   fast:
-    if: github.event.schedule != '11 * * * *' && github.event.inputs.mode != 'details'
+    if: github.event.schedule != '37 */6 * * *' && github.event.inputs.mode != 'details'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     concurrency:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Refresh live partners (slots, due events)
+      - name: Refresh due partner events only
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
@@ -39,7 +39,7 @@ jobs:
         run: python scraper/partner_refresh.py
 
   details:
-    if: github.event.schedule == '11 * * * *' || github.event.inputs.mode == 'details'
+    if: github.event.schedule == '37 */6 * * *' || github.event.inputs.mode == 'details'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
