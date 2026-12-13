@@ -37,6 +37,21 @@ def summary(groups, gates, now):
 
 
 if __name__ == "__main__":
+    if os.getenv("WEEKLY_AUDIT") == "true":
+        a = api_get("/internal/shops/crawl-health?audit=1")["audit"]
+        report = (
+            f"### 주간 매장 점검 · {a['shops']:,}곳\n\n"
+            f"- 가격 {a['priced']:,}곳 · 인스타그램 {a['instagram']:,}곳 · 포트폴리오 보관 {a['archived']:,}곳\n"
+            f"- 플레이스 사진 검수용 보관 {a['place_archived']:,}장\n"
+            f"- 업종 검토 {a['category_review']:,}곳 · 최근 정보 조회 불가 {a['unavailable']:,}곳\n"
+            f"- 예약 상품 누락 {a['missing_item']:,}곳 · 여러 샵에서 사용하는 예약 사업자 ID {a['shared_ids']:,}개\n"
+            "조회 불가는 폐업 확정이 아니며 자동 삭제하지 않습니다."
+        )
+        print(report)
+        if os.getenv("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf8") as out:
+                out.write(report+"\n")
+        raise SystemExit(0)
     groups = api_get("/internal/shops/crawl-health")["groups"]
     gates = {s: api_get("/internal/shops/source-backoff?source="+s) for s in ("booking","place")}
     text, alerts = summary(groups,gates,datetime.now(timezone.utc))
