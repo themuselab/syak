@@ -1,5 +1,5 @@
 name: nationwide-slots-and-metadata
-run-name: nationwide-slots-and-metadata-${{ inputs.kind || (github.event.schedule == '9,39 * * * *' && 'metadata' || 'slots') }}
+run-name: nationwide-${{ inputs.kind || (github.event.schedule == '9,39 * * * *' && 'metadata' || 'slots') }}
 
 on:
   schedule:
