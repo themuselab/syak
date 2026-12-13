@@ -16,7 +16,8 @@ def epoch(value):
 
 
 class SourceBudget:
-    def __init__(self, deadline, source="place"):
+    def __init__(self, deadline, source="place", *, partner_slots=False):
+        self.partner_slots = partner_slots
         self.source = source
         self.deadline = deadline
         self.next_check = 0
@@ -54,6 +55,13 @@ class SourceBudget:
                 self.leases[source] = (remaining-1, until)
                 self.last_request[source] = time.monotonic()
                 return
+            # On contention, let the dedicated partner runner take the next grant.
+            # Never skip the DB allocator or extend an expired grant.
+            if source == 'booking' and not self.partner_slots and until:
+                delay = min(1.5, max(0, until + 1.5 - time.time()))
+                if delay:
+                    time.sleep(min(delay, max(0, self.deadline-time.monotonic())))
+                    self.check()
             try:
                 lease = api_post('/internal/shops/request-budget', {'source':source,'count':8})
             except Exception:

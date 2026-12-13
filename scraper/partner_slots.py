@@ -12,7 +12,7 @@ from slot_ingest import HourlyScheduleUnavailable, ScheduleAccessRestricted
 def main():
     deadline = time.monotonic() + int(os.environ.get("PARTNER_BUDGET_SEC", "180"))
     limit = max(1, min(50, int(os.environ.get("PARTNER_LIMIT", "3"))))
-    budget = SourceBudget(deadline, source="booking")
+    budget = SourceBudget(deadline, source="booking", partner_slots=True)
     counts = dict(targets=0, attempted=0, updated=0, unavailable=0, failed=0, deferred=0, last_success=None, reason=None)
     today = datetime.now(KST).date()
     targets = [shop for batch in pages("slots") for shop in batch if shop.get("due") and shop.get("biz_id") and (shop.get("item_ids") or shop.get("item_id"))]

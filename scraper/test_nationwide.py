@@ -13,6 +13,18 @@ class NationwideTests(unittest.TestCase):
         get.assert_called_once_with("/internal/shops/public-metadata?kind=slots&part=8&limit=4")
         self.assertEqual([s["lane"] for s in selected],[0,1,0,1])
 
+    def test_only_standard_workers_yield_on_lease_renewal(self):
+        from general_source_budget import SourceBudget
+        from time import monotonic, time
+        for partner in (True, False):
+            budget = SourceBudget(monotonic()+20, 'booking', partner_slots=partner)
+            budget.leases['booking'] = (0,time())
+            with patch.object(budget,'check'), patch('general_source_budget.time.sleep') as sleep, \
+                    patch('general_source_budget.api_post',return_value={'granted':8,'until':'2099-01-01T00:00:00Z'}) as grant:
+                budget.before('booking')
+                grant.assert_called_once()
+                self.assertEqual(sleep.called,not partner)
+
     def test_place_hold_does_not_pause_booking(self):
         from unittest.mock import Mock
         place, booking = Mock(), Mock()

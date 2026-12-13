@@ -17,7 +17,7 @@ jobs:
     # Must be enabled explicitly after deployment and smoke verification.
     if: github.event_name == 'workflow_dispatch' || vars.PARTNER_BOOKING_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,5 +28,5 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           PARTNER_LIMIT: ${{ inputs.limit || '50' }}
-          PARTNER_BUDGET_SEC: '180'
+          PARTNER_BUDGET_SEC: '450'
         run: python scraper/partner_slots.py
