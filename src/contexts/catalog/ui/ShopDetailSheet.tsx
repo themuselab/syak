@@ -1,3 +1,5 @@
+import { createContext, useContext, type ComponentProps } from 'react';
+import { useDetailAccess } from '../../../shared/auth/useDetailAccess';
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useShopDetail } from "./hooks/useShopDetail";
@@ -29,7 +31,23 @@ const tabs = [
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
+const ReservationContext = createContext<(() => void) | 'loading' | null>(null);
+
+function ReservationLink({ browse, ...link }: ComponentProps<'a'> & { browse?: boolean }) {
+  const login = useContext(ReservationContext);
+  if (browse || !login) return <a {...link} />;
+  if (login === 'loading') return <a className={link.className} aria-disabled="true">{link.children}</a>;
+  return <a className={link.className} role="button" tabIndex={0} onClick={login}
+    onKeyDown={event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        login();
+      }
+    }}>{link.children}</a>;
+}
+
 export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
+  const access = useDetailAccess(false);
   const { detail, loading } = useShopDetail(shopId);
   const [active, setActive] = useState<Tab>("home");
   const [showAllMenus, setShowAllMenus] = useState(false);
@@ -84,6 +102,13 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
     usecases.analytics.track({ event: "gallery_view", shopId });
   }
   return (
+    <ReservationContext.Provider value={access.user ? null : access.status === "loading" ? "loading" : () => {
+      const url = new URL(location.href);
+      url.searchParams.set('shop', shopId);
+      url.searchParams.delete('photo');
+      void access.openDetail(url.href, () => {});
+    }}>
+    {access.loginView}
     <div
       className="shop-detail"
       role="dialog"
@@ -203,7 +228,7 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
               <BusinessHours hours={detail.businessHours} />
               {detail.phone && (
                 <Info icon="phone">
-                  <a
+                  <ReservationLink
                     href={"tel:" + detail.phone}
                     onClick={() =>
                       onReserveClick(
@@ -222,7 +247,7 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
                     }
                   >
                     {detail.phone}
-                  </a>
+                  </ReservationLink>
                 </Info>
               )}
               {detail.instagram && (
@@ -239,7 +264,7 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
                 .filter((r) => r.type === "kakao" && r.value)
                 .map((r) => (
                   <Info key={r.type}>
-                    <a
+                    <ReservationLink
                       href={r.value}
                       target="_blank"
                       rel="noreferrer"
@@ -252,7 +277,7 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
                       }
                     >
                       {r.label}
-                    </a>
+                    </ReservationLink>
                   </Info>
                 ))}
               {detail.pilotHours && (
@@ -374,6 +399,7 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
         />
       )}
     </div>
+    </ReservationContext.Provider>
   );
 }
 
@@ -549,7 +575,7 @@ function Availability({
   const times = slots[day];
   return (
     <>
-      <h2>예약 가능 시간</h2>
+      <h2>예약 가능한 빈자리</h2>
       <div className="availability-tabs" role="tablist" aria-label="예약 날짜">
         {days.map((d, i) => (
           <button
@@ -576,12 +602,12 @@ function Availability({
       ) : times === null ? (
         <p className="availability-empty">예약 시간 확인 중…</p>
       ) : !times.length ? (
-        <p className="availability-empty">예약이 모두 마감되었어요</p>
+        <p className="availability-empty">현재 확인된 빈자리가 없어요</p>
       ) : (
         <div className="availability-times">
           {times.map((t) =>
             naver ? (
-              <a
+              <ReservationLink
                 key={t}
                 href={naver.value}
                 target="_blank"
@@ -596,7 +622,7 @@ function Availability({
                 }
               >
                 {t}
-              </a>
+              </ReservationLink>
             ) : (
               <span key={t}>{t}</span>
             ),
@@ -650,7 +676,7 @@ function ReserveBar({
   return (
     <footer className="detail-reserve">
       {secondary && (
-        <a
+        <ReservationLink browse={secondary.type === "instagram"}
           className="reserve-secondary"
           href={href(secondary)}
           target={secondary.type === "phone" ? undefined : "_blank"}
@@ -662,10 +688,10 @@ function ReserveBar({
             size={16}
           />
           {secondary.type === "instagram" ? "둘러보기" : "전화예약"}
-        </a>
+        </ReservationLink>
       )}
       {primary ? (
-        <a
+        <ReservationLink
           className="reserve-primary"
           href={href(primary)}
           target={primary.type === "phone" ? undefined : "_blank"}
@@ -679,7 +705,7 @@ function ReserveBar({
             ? (cta.label ?? primary.label)
             : primary.label}
           <Icon name="arrow" size={18} />
-        </a>
+        </ReservationLink>
       ) : (
         <div className="reserve-unavailable">네이버 예약이 불가한 샵이에요</div>
       )}

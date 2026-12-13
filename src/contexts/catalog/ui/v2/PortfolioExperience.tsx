@@ -57,6 +57,8 @@ function PhotoDetail({
   onShop: (id: string) => void;
   onSelect: (card: PortfolioCard) => void;
 }) {
+  const booking = useDetailAccess(false);
+  const [fullPhoto, setFullPhoto] = useState(false);
   const related = usePortfolioFeed({ ...defaultFilters, shopId: card.shopId });
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -70,9 +72,11 @@ function PhotoDetail({
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (booking.loginView) booking.dismiss();
+        else onClose();
       }}
     >
+      {booking.loginView ?? <>
       <header className="v2-detail-bar">
         <button aria-label="사진 상세 닫기" onClick={onClose}>
           <Icon name="back" />
@@ -87,12 +91,15 @@ function PhotoDetail({
       </header>
       <div className="v2-detail-content">
         {saveError && <p role="alert">{saveError}</p>}
-        <ProgressivePhoto
+        <button type="button" className="v2-photo-toggle" aria-pressed={fullPhoto}
+            aria-label={fullPhoto ? "사진 맞춤 보기" : "사진 전체 보기"} onClick={() => setFullPhoto(!fullPhoto)}>
+            <ProgressivePhoto
           className="v2-detail-photo"
           src={portfolioImageUrl(card.imageUrl)}
           preview={card.thumbnailUrl ? portfolioImageUrl(card.thumbnailUrl) : undefined}
           alt={`${card.shopName} ${card.category} 디자인`}
         />
+          </button>
         <p className="v2-muted">{card.category}</p>
         {card.treatmentName && <h2>{card.treatmentName}</h2>}
         {card.shopMinPrice != null && (
@@ -105,13 +112,13 @@ function PhotoDetail({
           <span>
             <strong>{card.shopName}</strong>
             <small>{card.region}</small>
+              <AvailableSlots key={card.shopId} shopId={card.shopId} />
             {card.isPartner && (
               <small className="v2-primary-text">샥 파트너샵</small>
             )}
           </span>
           <Icon name="arrow" />
         </button>
-        <AvailableSlots key={card.shopId} shopId={card.shopId} />
         <h3>이 샵의 다른 디자인</h3>
         <PortfolioGrid
           items={related.items.filter((x) => x.id !== card.id)}
@@ -132,17 +139,22 @@ function PhotoDetail({
         </a>
       </div>
       <footer>
-        <button className="v2-primary" onClick={() => onShop(card.shopId)}>
+        <button className="v2-primary" onClick={() => {
+          const target = new URL(location.href);
+          target.searchParams.delete("photo");
+          target.searchParams.set("shop", card.shopId);
+          void booking.openDetail(target.href, () => onShop(card.shopId));
+        }}>
           예약 가능한 빈자리 보기
         </button>
       </footer>
+      </>}
     </dialog>
   );
 }
 
 export default function PortfolioExperience() {
   const access=useDetailAccess();
-  const {openDetail}=access;
   const [filters, setFilters] = useState<PortfolioFilters>(defaultFilters);
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
@@ -160,12 +172,12 @@ export default function PortfolioExperience() {
   const [shopId, setShopId] = useState<string | null>(null);
   const entryHandled=useRef(false);
   useEffect(()=>{
-    if(access.status==='loading'||entryHandled.current)return;
+    if(entryHandled.current)return;
     entryHandled.current=true;
     const params=new URLSearchParams(location.search);const shop=params.get('shop');const photoId=params.get('photo');
-    if(shop) void openDetail(location.href,()=>setShopId(shop));
-    else if(photoId) void openDetail(location.href,()=>{void memberRequest<PortfolioCard>(`/portfolios/${encodeURIComponent(photoId)}`).then(setPhoto).catch(()=>{});});
-  },[access.status,openDetail]);
+    if(shop) setShopId(shop);
+    else if(photoId) void memberRequest<PortfolioCard>(`/portfolios/${encodeURIComponent(photoId)}`).then(setPhoto).catch(()=>{});
+  },[]);
   const feed = usePortfolioFeed(filters);
   const designs = useSavedDesigns();
   const memberData = useMemberData(memberRequest, tab === "my");
@@ -217,19 +229,15 @@ export default function PortfolioExperience() {
   }, [draft]);
   function selectPhoto(card: PortfolioCard) {
     trackPortfolio('card_click', { ...photoProperties(card), section: '사진 카드 선택' });
-    void access.openDetail(`/?photo=${encodeURIComponent(card.id)}`,()=>{
     rememberPortfolioCategory(card.category);
     setPhoto(card);
-    });
   }
   function selectShop(id: string) {
-    void access.openDetail(`/?shop=${encodeURIComponent(id)}`,()=>{
     setPhoto(null);
     setShopId(id);
     const url = new URL(location.href);
     url.searchParams.set("shop", id);
     history.pushState({}, "", url);
-    });
   }
   function closeShop() {
     setShopId(null);
@@ -240,12 +248,12 @@ export default function PortfolioExperience() {
   useEffect(() => {
     const onPop = () => {
       const id=new URLSearchParams(location.search).get("shop");
-      if(id)void openDetail(location.href,()=>setShopId(id));else setShopId(null);
+      setShopId(id);
       setPhoto(null);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [openDetail]);
+  }, []);
   return (
     <main className="portfolio-v2">
       <div className="v2-scroll" key={tab}>
@@ -475,7 +483,7 @@ export default function PortfolioExperience() {
         </button>
       </GlassNav>
       {access.loginView}
-      {photo && access.user && (
+      {photo && (
         <PhotoDetail
           key={photo.id}
           card={photo}
@@ -487,7 +495,7 @@ export default function PortfolioExperience() {
           onSelect={selectPhoto}
         />
       )}
-      {shopId && access.user && (
+      {shopId && (
         <Suspense
           fallback={
             <div className="v2-overlay-loading">

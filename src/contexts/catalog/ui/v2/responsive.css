@@ -144,7 +144,7 @@ body:has(.portfolio-v2) {
 .v2-detail-photo {
   width: 100%;
   height: auto;
-  aspect-ratio: auto;
+  aspect-ratio: 343 / 320;
   max-height: 65dvh;
   object-fit: contain;
   background: #212529;
@@ -263,3 +263,22 @@ body:has(.portfolio-v2) {
 /* Predictable text heights keep virtual rows stable during image decoding. */
 .v2-grid .v2-treatment { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v2-grid .v2-price { white-space: nowrap; }
+
+.v2-detail .v2-photo-toggle { display: block; width: 100%; padding: 0; margin-bottom: 24px; border: 0; background: transparent; cursor: zoom-in; }
+.v2-detail .v2-detail-photo { object-fit: cover; margin: 0; }
+.v2-detail .v2-photo-toggle[aria-pressed=true] { cursor: zoom-out; }
+.v2-detail .v2-photo-toggle[aria-pressed=true] img { aspect-ratio: auto; max-height: none; object-fit: contain; }
+.v2-detail .v2-shop-card strong { font-size: 16px; line-height: 22px; }
+.v2-detail h3 { font-size: 16px; line-height: 22px; margin: 16px 0 8px; }
+.v2-detail .v2-grid .v2-photo { aspect-ratio: 1; border-radius: 12px; }
+.v2-detail footer .v2-primary { min-height: 48px; border-radius: 8px; font-size: 16px; }
+
+.portfolio-v2 .detail-gallery { gap: 8px; }
+.portfolio-v2 .detail-gallery img { width: 126px; height: 152px; border-radius: 20px; }
+.portfolio-v2 .availability-tabs { padding: 6px; background: var(--v2-panel); border: none; border-radius: 24px; }
+.portfolio-v2 .availability-tabs button { background: transparent; border: none; border-radius: 20px; padding: 8px 0; }
+.portfolio-v2 .availability-tabs button[aria-selected=true] { color: white; background: #495057; }
+.portfolio-v2 .availability-tabs small { display: none; }
+.portfolio-v2 .availability-times { gap: 8px 4px; }
+.portfolio-v2 .availability-times > :is(a,span) { padding: 8px 18px; border: 1px solid #495057; border-radius: 24px; }
+.shop-detail a[role=button] { cursor: pointer; }
