@@ -80,16 +80,18 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     return `<div class="bar"><span class="bl">${b}</span><span class="bt"><i style="width:${pct}%"></i></span><span class="bn">${c}곳</span></div>`;
   }).join("");
 
-  // 지역 인기·대표 시술(실제 메뉴 가격)
-  const pop = entry.pop || [];
-  const popHtml = pop.length
-    ? `<h2>${esc(gu)} ${esc(place)} 등록 메뉴 가격 예시</h2>` +
-      `<ul class="menus">${pop.map((m) => `<li><span>${esc(m.n)}</span><b>${esc(won(m.p))}~</b></li>`).join("")}</ul>`
+  const examples = shops.filter(shop => shop.m).slice(0, 4);
+  const popHtml = examples.length
+    ? `<h2>${esc(gu)} ${esc(place)} 매장별 시술 가격 예시</h2>` +
+      `<ul class="menus">${examples.map(({name, m}) => `<li><span>${esc(name)} · ${esc(m.n)}</span><b>${esc(won(m.p))}</b></li>`).join("")}</ul>`
     : "";
-
+  const pmu = cat === "pmu";
+  const topic = pmu ? "사진·위치와 예약 안내" : "사진·가격 비교";
   // Snapshot facts only: no live booking guarantee in search snippets.
-  const title = `${gu} ${place} 사진·가격 비교와 예약 확인 | 샥`;
-  const desc = `${gu} ${place} ${n}곳의 사진·주소·등록가격을 비교하세요. ${low !== "—" ? `가격 등록 ${prices.length}곳의 매장별 최저가 중앙값은 ${mid}입니다. ` : ""}최종 금액과 시간은 네이버 예약에서 확인하세요.`;
+  const title = `${gu} ${place} ${topic} | 샥`;
+  const desc = pmu
+    ? `${gu} 반영구 매장 ${n}곳의 사진과 주소를 비교하세요. 원하는 부위의 시술 비용과 리터치 포함 여부는 매장별 예약 메뉴에서 확인하세요.`
+    : `${gu} ${place} ${n}곳의 사진·주소·등록가격을 비교하세요. ${low !== "—" ? `가격 등록 ${prices.length}곳의 매장별 최저가 중앙값은 ${mid}입니다. ` : ""}최종 금액과 시간은 네이버 예약에서 확인하세요.`;
   const url = `${SITE}/${cat}/${sl}/`;
 
   // 사진 캐러셀 — 실제 매장 사진(앞쪽 최대 8곳). 이미지 alt에 "지역 업종 상호"를 넣어 이미지 검색·
@@ -125,7 +127,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
       `<li class="card"><a href="${deepLink(lg, cat, gu, s.id)}" rel="nofollow" ` +
         `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${jsonLd(gu)},placement:'card'})`)}">` +
         `<div class="nm">${esc(s.name)}</div>` +
-        `<div class="meta">${esc(s.tier || "")} · ${esc(price)}${rv}</div>` +
+        `<div class="meta">${s.tier ? esc(s.tier) + " · " : ""}${pmu && s.m ? "시술 메뉴" : esc(price)}${rv}</div>` +
         menuLine + roadLine +
         `<div class="badges">${badges.join("")}</div></a></li>`
     );
@@ -153,14 +155,18 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     ],
   };
 
-  const priceAnswer = prices.length
+  const priceAnswer = pmu
+    ? (examples.length
+      ? `샥에 등록된 ${gu} 반영구 메뉴 예시로 ${examples[0].name}의 ‘${examples[0].m.n}’은 ${won(examples[0].m.p)}입니다. 매장별로 리터치 포함 여부를 확인하세요.`
+      : `${gu} 반영구 매장 ${n}곳을 소개합니다. 시술명이 확인된 가격 예시가 없어 지역 가격을 산출하지 않습니다. 매장에 원하는 부위와 리터치 포함 총액을 문의하세요.`)
+    : prices.length
     ? `샥의 ${gu} ${place} 소개 매장 ${n}곳 중 ${prices.length}곳에 가격이 등록돼 있습니다. 매장별 최저 등록가격의 중앙값은 ${mid}이며 가장 낮은 등록가격은 ${low}입니다. 동일 시술의 평균 가격이나 사진 속 디자인의 확정 견적은 아닙니다.`
     : `${gu} ${place} 소개 매장에는 비교 가능한 등록가격이 없습니다. 매장 상세와 네이버 예약에서 원하는 시술의 가격을 확인해 주세요.`;
   const faqs = [
     [`${gu} ${place} 가격은 얼마인가요?`, priceAnswer],
     [`${gu} ${place} 당일 예약은 어떻게 확인하나요?`, "샵 상세의 빈자리 정보를 참고하고 네이버 예약에서 시술·담당자·시간을 다시 확인하세요. 수집 시차가 있어 표시된 시간이 예약 가능 여부를 보장하지는 않습니다."],
     ["사진을 보고 같은 샵을 예약할 수 있나요?", "사진이나 매장 이름을 선택하면 해당 매장으로 연결됩니다. 네이버 예약 버튼으로 이동해 예약하세요. 버튼 클릭은 예약 완료를 뜻하지 않습니다."],
-    ["사진 속 시술도 표시된 최저가격으로 받을 수 있나요?", "표시 가격은 샵 기준 최저 등록가격입니다. 사진별 시술 견적과 연결되어 있지 않으며 제거·길이·추가 옵션 등에 따라 달라질 수 있어요."],
+    pmu ? ["반영구 견적을 비교할 때 무엇을 확인하나요?", "원하는 부위와 시술 방식이 같은지 확인하고, 첫 시술 비용에 리터치가 포함되는지와 적용 기간을 매장에 문의하세요."] : ["사진 속 시술도 표시된 최저가격으로 받을 수 있나요?", "표시 가격은 샵 기준 최저 등록가격입니다. 사진별 시술 견적과 연결되어 있지 않으며 제거·길이·추가 옵션 등에 따라 달라질 수 있어요."],
     ["목록은 인기 순위인가요?", "수집된 매장 중 일부를 소개하는 목록으로 지역 전체 매장 수나 인기 순위가 아닙니다. 일반샵과 파트너샵이 함께 포함될 수 있어요."],
   ];
   const faqLd = {
@@ -264,15 +270,16 @@ ${APP_CSS}
 </style>
 </head>
 <body><div class="wrap"><main id="main">
-<nav aria-label="현재 위치"><a href="/">샥</a> › <a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}</nav><h1>${esc(gu)} ${esc(place)} 사진·가격 비교</h1>
-<p class="sub">${esc(gu)} ${esc(place)} ${n}곳의 사진·주소·등록가격을 모았어요. 전체 매장 수나 인기 순위는 아닙니다.</p>
+<nav aria-label="현재 위치"><a href="/">샥</a> › <a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}</nav><h1>${esc(gu)} ${esc(place)} ${topic}</h1>
+<p class="sub">${esc(gu)} ${esc(place)} ${n}곳의 ${pmu ? "사진과 주소를" : "사진·주소·등록가격을"} 모았어요. 전체 매장 수나 인기 순위는 아닙니다.</p>
 <p class="fresh">목록 집계: ${esc(freshLabel)} · 각 원본 정보 갱신 시각과 다를 수 있습니다.</p>
 ${crossCat ? `<div class="tabs"><span class="tab on">${esc(label)}</span>${crossCat.replace(/<a /g, '<a class="tab" ')}</div>` : ""}
 ${tldr}
 <div class="stats">
 <div class="stat"><b>${n}</b><span>${esc(place)}</span></div>
-<div class="stat"><b>${prices.length}</b><span>가격 정보 보유</span></div>
-<div class="stat"><b>${esc(mid)}</b><span>샵별 최저가 중앙값</span></div>
+${pmu ? `<div class="stat"><b>${withPhoto.length}</b><span>사진 등록 매장</span></div>
+<div class="stat"><b>${shops.filter(s => s.m).length}</b><span>메뉴 가격 확인 매장</span></div>` : `<div class="stat"><b>${prices.length}</b><span>가격 정보 보유</span></div>
+<div class="stat"><b>${esc(mid)}</b><span>샵별 최저가 중앙값</span></div>`}
 </div>
 ${bandHtml ? `<h2>${esc(gu)} ${esc(place)} 가격대 분포</h2><div class="bars">${bandHtml}</div>` : ""}
 ${cta(lg, cat, gu, "cta_top", "cta", `${esc(gu)} ${esc(place)} 사진 피드 둘러보기 →`)}
@@ -299,8 +306,9 @@ function renderHub(cat, catData, nowIso) {
   const nRegion = order.length;
   const totalShops = new Set(order.flatMap(g => catData.data[g].shops.map(s => String(s.id)))).size;
   const url = `${SITE}/${cat}/`;
-  const title = `전국 ${place} ${totalShops.toLocaleString("en-US")}곳 · 지역별 사진·가격 비교 | 샥`;
-  const desc = `전국 ${nRegion}개 지역에서 소개하는 ${place} ${totalShops.toLocaleString("en-US")}곳의 사진·등록가격을 비교하세요. 지역을 선택해 매장 주소를 찾고 네이버 예약에서 시술 시간과 최종 가격을 확인하세요.`;
+  const topic = cat === "pmu" ? "사진·위치와 예약 안내" : "사진·가격 비교";
+  const title = `전국 ${place} ${totalShops.toLocaleString("en-US")}곳 · 지역별 ${topic} | 샥`;
+  const desc = `전국 ${nRegion}개 지역에서 소개하는 ${place} ${totalShops.toLocaleString("en-US")}곳의 ${cat === "pmu" ? "사진과 위치를" : "사진·등록가격을"} 비교하세요. 지역을 선택해 매장 주소를 찾고 네이버 예약에서 시술 시간과 최종 가격을 확인하세요.`;
   const regionLinks = order.map((g) => `<a href="/${cat}/${slugOf(g)}/">${esc(g)} ${esc(label)}</a>`).join(" · ");
   const crossHub = Object.keys(CATEGORIES)
     .filter((c) => c !== cat && CATS[c])
@@ -316,7 +324,7 @@ function renderHub(cat, catData, nowIso) {
     [`샥에서 전국 ${place} 몇 곳을 비교할 수 있나요?`,
       `${nRegion}개 지역의 ${place} 매장 ${totalShops.toLocaleString("ko-KR")}곳을 소개합니다. 같은 매장은 한 번만 집계하며, 전국 전체 업소 수와는 다릅니다.`],
     [`${place} 가격은 어떻게 비교하나요?`,
-      "지역을 선택하면 가격을 등록한 매장 수와 매장별 최저 등록가격을 확인할 수 있습니다. 같은 시술끼리 비교하려면 매장별 메뉴와 추가 비용을 함께 확인하세요."],
+      cat === "pmu" ? "반영구는 매장 최저가에 다른 서비스가 포함될 수 있어 시술명을 확인할 수 있는 메뉴만 가격 예시로 제공합니다. 부위와 리터치 조건을 확인하세요." : "지역을 선택하면 가격을 등록한 매장 수와 매장별 최저 등록가격을 확인할 수 있습니다. 같은 시술끼리 비교하려면 매장별 메뉴와 추가 비용을 함께 확인하세요."],
     ["사진을 보려면 로그인해야 하나요?",
       "사진 피드와 디자인 상세는 로그인 없이 볼 수 있습니다. 디자인 상세에서 ‘예약 가능한 빈자리 보기’를 누르면 로그인이 필요합니다. 예약은 네이버 예약에서 진행합니다."],
   ];
@@ -375,8 +383,8 @@ ${APP_CSS}
 </style></head>
 <body><div class="wrap"><main id="main">
 <nav aria-label="현재 위치"><a href="/">샥</a> › ${esc(place)}</nav>
-<h1>전국 ${esc(place)} · 지역별 사진·가격 비교</h1>
-<p class="sub">전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 매장을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 사진·가격을 비교하세요.</p>
+<h1>전국 ${esc(place)} · 지역별 ${topic}</h1>
+<p class="sub">전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 매장을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 매장 정보를 비교하세요.</p>
 <div class="tabs"><span class="tab" style="background:#ec4899;color:#fff">${esc(label)}</span>${crossHub}</div>
 <a class="cta" href="${SITE}/?cat=${encodeURIComponent(label)}">내 주변 ${esc(place)} 사진 피드 둘러보기 →</a>
 <h2>지역별 ${esc(place)}</h2>

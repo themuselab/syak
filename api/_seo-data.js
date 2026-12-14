@@ -6,10 +6,26 @@ export const EDITED_AT = '2026-12-14T00:00:00+09:00';
 const raw = JSON.parse(readFileSync(new URL('./regions.json', import.meta.url), 'utf8'));
 const exclusions = JSON.parse(readFileSync(new URL('./seo-exclusions.json', import.meta.url), 'utf8'));
 const suppressed = new Set(JSON.parse(readFileSync(new URL('./catalog-suppressions.json', import.meta.url), 'utf8')).map(String));
+// A shop minimum may be for supplies, training or an unrelated service.
+const menuPatterns = {
+  nail: /네일|손젤|발젤|젤손|젤발|젤아트|이달의아트|패디|페디|젤원컬러|젤기본|젤프렌치|손케어|발케어/,
+  hair: /헤어컷|커트|남성컷|여성컷|남자컷|여자컷|앞머리컷|염색|탈색|드라이|다운펌|열펌|셋팅펌|매직펌|볼륨매직|두피클리닉/,
+  pmu: /눈썹문신|눈썹반영구|반영구눈썹|자연눈썹|콤보눈썹|입술반영구|반영구입술|아이라인|두피문신|헤어라인반영구/,
+};
+export function publicShop(cat, shop) {
+  const name = String(shop.m?.n || "").replace(/\s+/g, "");
+  const price = Number(shop.m?.p);
+  const valid = Number.isFinite(price) && price > 0 && menuPatterns[cat]?.test(name)
+    && !/교육|수강|체험반|색소|재료|제품|용품|왁싱|속눈썹|예약금|보증금|쿠폰|행사|이벤트|할인|특가|한정|제거|수강료|모델|회원권|리터치|판매|펜슬|\d+(ml|kg|리터)/i.test(name);
+  return {
+    ...shop, m: valid ? shop.m : null,
+    ...(cat === "pmu" ? { min: null, tier: null } : {}),
+  };
+}
 export const categories = Object.fromEntries(Object.entries(raw.categories).filter(([cat]) => CATEGORIES[cat]).map(([cat, value]) => [cat, {
   ...value, data: Object.fromEntries(Object.entries(value.data).map(([region, entry]) => [region, {
     ...entry, shops: entry.shops.filter(shop => !suppressed.has(String(shop.id))
-      && !exclusions[cat]?.[region]?.includes(String(shop.id))),
+      && !exclusions[cat]?.[region]?.includes(String(shop.id))).map(shop => publicShop(cat, shop)),
   }]).filter(([, entry]) => entry.shops.length >= 5)),
 }]));
 export const jsonLd = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');

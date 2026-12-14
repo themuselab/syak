@@ -20,14 +20,15 @@ export default function handler(_req, res) {
     const c = CATS[cat];
     if (!c || !c.data) continue;
     const place = CATEGORIES[cat].place;
-    items.push(item(`전국 ${place} 지역별 사진·가격 비교`, `${SITE}/${cat}/`,
-      `전국 ${place}의 지역별 소개 사진과 등록가격을 샥에서 한눈에 비교하세요.`, pubDate));
+    const topic = cat === "pmu" ? "사진·위치와 예약 안내" : "사진·가격 비교";
+    items.push(item(`전국 ${place} 지역별 ${topic}`, `${SITE}/${cat}/`,
+      `전국 ${place}의 지역별 사진과 매장 정보를 샥에서 한눈에 비교하세요.`, pubDate));
     for (const gu of Object.keys(c.data)) {
       const shops = c.data[gu].shops || [];
       const prices = shops.map((s) => s.min).filter(Boolean).sort((a, b) => a - b);
       const low = prices.length ? ` 최저 ${Number(prices[0]).toLocaleString("en-US")}원부터.` : "";
-      items.push(item(`${gu} ${place} 사진·가격 비교`, `${SITE}/${cat}/${slugFor(gu)}/`,
-        `${gu} ${place} 소개 매장 ${shops.length}곳의 사진과 등록가격.${low} 최종 가격과 시간은 네이버 예약에서 확인하세요.`, new Date(modifiedAt(c.data[gu])).toUTCString()));
+      items.push(item(`${gu} ${place} ${topic}`, `${SITE}/${cat}/${slugFor(gu)}/`,
+        `${gu} ${place} 소개 매장 ${shops.length}곳의 사진과 주소.${low} 최종 가격과 시간은 네이버 예약에서 확인하세요.`, new Date(modifiedAt(c.data[gu])).toUTCString()));
     }
   }
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import handler from '../api/seo.js';
 import rss from '../api/rss.js';
 import sitemap from '../api/sitemap.js';
-import {categories, pages, jsonLd, modifiedAt, observedAt} from '../api/_seo-data.js';
+import {publicShop, categories, pages, jsonLd, modifiedAt, observedAt} from '../api/_seo-data.js';
 import {slugFor} from '../api/_romanize.js';
 function render(query, fn=handler) {const result={headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};fn({query},result);return result;}
 test('only active categories are listed and retired URLs are gone',()=>{
@@ -73,4 +73,19 @@ test('homepage and category hubs identify the site and expose accurate regional 
       assert.ok(body.includes(q.acceptedAnswer.text));
     }
   }
+});
+
+test('service examples exclude unrelated products, training and dated offers',()=>{
+  const sample=n=>({min:5000,tier:'1만원대',m:{n,p:5000}});
+  for(const name of ['왁싱 여자 턱','반영구 색소','눈썹문신 교육','자연눈썹 행사','오일 5L']){
+    assert.equal(publicShop('pmu',sample(name)).m,null);
+  }
+  assert.equal(publicShop('pmu',sample('반영구 눈썹')).m.n,'반영구 눈썹');
+  for(const region of Object.keys(categories.pmu.data)){
+    const {body}=render({cat:'pmu',gu:slugFor(region)});
+    assert.doesNotMatch(body,/priceRange|샵별 최저가 중앙값|왁싱 여자 턱|프로즈비 소프트/);
+    assert.match(body,/리터치/);
+  }
+  const feed=render({},rss).body;
+  for(const item of feed.split('<item>').filter(x=>x.includes('/pmu/')))assert.doesNotMatch(item,/최저 [0-9]/);
 });
