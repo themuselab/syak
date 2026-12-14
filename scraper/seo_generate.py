@@ -1,6 +1,6 @@
 """프로그래매틱 SEO 데이터 생성 (멀티카테고리, RDS 백엔드 기반).
 
-지역×카테고리별 '당일 예약' 데이터를 api/regions.json 한 파일로 생성.
+지역×카테고리별 공개 매장 데이터를 api/regions.json 한 파일로 생성.
 - 데이터 소스: 백엔드 internal API GET /internal/shops/seo (RDS). Supabase 이전 완료.
 - HTML은 요청 시 api/seo.js 가 렌더(단일 템플릿, /{cat}/{gu}). SPA는 클라렌더라 SEO 불가.
 - sitemap/robots 는 정적 생성 안 함(동적 api/sitemap.js + 소스관리 public/robots.txt).
@@ -116,29 +116,6 @@ def to_shops(shops):
     return [to_shop(s, i < PHOTO_TOP) for i, s in enumerate(shops)]
 
 
-def pop_menus(shops):
-    # 지역 대표 시술: 샵들의 실시술을 이름별 최저가로 dedupe 후, 저가~고가를
-    # 고르게 8개 샘플링(전부 최저가 케어류로 쏠리는 것 방지 → 실제 가격 스펙트럼).
-    seen = {}
-    for s in shops:
-        for m in (s.get("menus") or []):
-            nm = (m.get("n") or "").strip()
-            p = m.get("p")
-            if not nm or not p:
-                continue
-            key = nm.replace(" ", "")
-            if key not in seen or p < seen[key][1]:
-                seen[key] = (nm, p)
-    ranked = sorted(seen.values(), key=lambda x: x[1])
-    if len(ranked) <= 8:
-        picks = ranked
-    else:
-        # 정렬 리스트에서 균등 간격으로 8개 (가격 스펙트럼)
-        idx = sorted(set(round(i * (len(ranked) - 1) / 7) for i in range(8)))
-        picks = [ranked[i] for i in idx]
-    return [{"n": nm, "p": p} for nm, p in picks]
-
-
 def main():
     generated_at = datetime.now(timezone.utc).isoformat()
     previous_path = API / "regions.json"
@@ -164,24 +141,19 @@ def main():
             if len(shops) < MIN_SHOPS:
                 continue
             entry = {"shops": to_shops(shops)}
-            pm = pop_menus(shops)
-            if pm:
-                entry["pop"] = pm
             data[gu] = entry
             order.append(gu)
 
         # 생활권(일산 등) — 네일만. 상위 행정구 샵을 이름 토큰으로 추려 별도 키워드 페이지.
         if cat == "nail":
             for label, cfg in SAENGGWON.items():
-                parent = buckets.get((ko, cfg["gu"]), [])
+                blocked = set(SEO_EXCLUSIONS.get(cat, {}).get(cfg["gu"], []))
+                parent = [s for s in buckets.get((ko, cfg["gu"]), []) if str(s["id"]) not in blocked]
                 sub = [s for s in parent if any(t in (s.get("name") or "") for t in cfg["tokens"])]
                 if len(sub) < MIN_SHOPS:
                     print(f"    · {label}: {len(sub)}곳(생략)")
                     continue
                 entry = {"linkGu": cfg["gu"], "shops": to_shops(sub)}
-                pm = pop_menus(sub)
-                if pm:
-                    entry["pop"] = pm
                 if cfg.get("dongs"):
                     entry["dongs"] = cfg["dongs"]
                 if cfg.get("nearby"):
@@ -192,13 +164,31 @@ def main():
         categories_out[cat] = {"order": order, "saenggwon": saeng, "data": data}
         print(f"  ✓ {ko}({cat}): {len(order)}지역{' +생활권 '+str(len(saeng)) if saeng else ''}")
 
+    for cat, category in categories_out.items():
+        old_data = previous.get("categories", {}).get(cat, {}).get("data", {})
+        data = category["data"]
+        if not data or len(data) < len(old_data) * 0.9:
+            raise SystemExit(f"{cat}: abnormal region count {len(data)} (previous {len(old_data)})")
+        count = lambda d: sum(len(e["shops"]) for e in d.values())
+        if count(data) < count(old_data) * 0.8:
+            raise SystemExit(f"{cat}: abnormal shop count {count(data)}")
+        for entry in data.values():
+            for shop in entry["shops"]:
+                if not str(shop["id"]).isdigit() or not shop["name"].strip():
+                    raise SystemExit(f"{cat}: invalid shop")
+                photo = urllib.parse.urlsplit(shop.get("ph", ""))
+                if shop.get("ph") and (photo.scheme != "https" or photo.username or "x-amz-signature" in photo.query.lower()):
+                    shop.pop("ph")
     API.mkdir(parents=True, exist_ok=True)
     for cat, category in categories_out.items():
         for region, entry in category["data"].items():
             old = previous.get("categories", {}).get(cat, {}).get("data", {}).get(region, {})
             old_content = {k: v for k, v in old.items() if k not in ("generatedAt", "updatedAt")}
             entry["updatedAt"] = old.get("updatedAt", generated_at) if old_content == entry else generated_at
-            entry["generatedAt"] = generated_at
+            entry["generatedAt"] = old.get("generatedAt", generated_at) if old_content == entry else generated_at
+    if categories_out == previous.get("categories"):
+        print("No changes in public shop data")
+        return
     out = {"site": SITE, "generatedAt": generated_at, "updatedAt": max((e["updatedAt"] for c in categories_out.values() for e in c["data"].values()), default=generated_at), "categories": categories_out}
     (API / "regions.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
