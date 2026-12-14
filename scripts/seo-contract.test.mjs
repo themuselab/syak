@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/seo.js';
@@ -44,5 +45,32 @@ test('structured data cannot close script tags; snapshot dates do not follow req
   const input={name:'</script><script>alert(1)</script>'};const safe=jsonLd(input);
   assert.ok(!safe.includes('<'));assert.deepEqual(JSON.parse(safe),input);
   assert.equal(observedAt({generatedAt:'invalid'}),null);
-  assert.equal(modifiedAt({updatedAt:'2026-01-01'}),'2026-12-07T15:00:00.000Z');
+  assert.equal(modifiedAt({updatedAt:'2026-01-01'}),'2026-12-13T15:00:00.000Z');
+});
+
+test('homepage and category hubs identify the site and expose accurate regional links',()=>{
+  const schemas=html=>Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),m=>JSON.parse(m[1]));
+  const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const site='https://www.themuselab.kr/';
+  assert.ok(home.includes('rel="canonical" href="'+site+'"'));
+  assert.equal(schemas(home)[0]['@graph'].find(x=>x['@type']==='WebSite').url,site);
+  for(const [cat,c] of Object.entries(categories)){
+    const {body,statusCode}=render({cat});
+    assert.equal(statusCode,200);
+    assert.ok(home.includes('href="/'+cat+'/"'));
+    const data=schemas(body);
+    const page=data.find(x=>x['@type']==='CollectionPage');
+    assert.equal(page.url,site+cat+'/');
+    assert.equal(page.mainEntity.numberOfItems,Object.keys(c.data).length);
+    const urls=page.mainEntity.itemListElement.map(x=>x.url);
+    for(const region of Object.keys(c.data)){
+      const path='/'+cat+'/'+slugFor(region)+'/';
+      assert.ok(urls.includes(site.slice(0,-1)+path));
+      assert.ok(body.includes('href="'+path+'"'));
+    }
+    for(const q of data.find(x=>x['@type']==='FAQPage').mainEntity){
+      assert.ok(body.includes(q.name));
+      assert.ok(body.includes(q.acceptedAnswer.text));
+    }
+  }
 });

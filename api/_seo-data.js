@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { CATEGORIES } from './_categories.js';
 import { slugFor } from './_romanize.js';
 export const SITE = 'https://www.themuselab.kr';
-export const EDITED_AT = '2026-12-08T00:00:00+09:00';
+export const EDITED_AT = '2026-12-14T00:00:00+09:00';
 const raw = JSON.parse(readFileSync(new URL('./regions.json', import.meta.url), 'utf8'));
 const exclusions = JSON.parse(readFileSync(new URL('./seo-exclusions.json', import.meta.url), 'utf8'));
 const suppressed = new Set(JSON.parse(readFileSync(new URL('./catalog-suppressions.json', import.meta.url), 'utf8')).map(String));
@@ -23,7 +23,7 @@ export function modifiedAt(entry) {
 }
 export function regionEntries(cat) { return Object.entries(categories[cat]?.data || {}); }
 export function pages() {
-  const result = [{url:`${SITE}/`, modified:null}, {url:`${SITE}/about-data.html`, modified:EDITED_AT}];
+  const result = [{url:`${SITE}/`, modified:EDITED_AT}, {url:`${SITE}/about-data.html`, modified:EDITED_AT}];
   for (const cat of Object.keys(categories)) {
     const entries=regionEntries(cat);if(!entries.length)continue;
     result.push({url:`${SITE}/${cat}/`,modified:entries.map(([,e])=>modifiedAt(e)).sort().at(-1)});

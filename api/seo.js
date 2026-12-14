@@ -89,7 +89,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
 
   // Snapshot facts only: no live booking guarantee in search snippets.
   const title = `${gu} ${place} 사진·가격 비교와 예약 확인 | 샥`;
-  const desc = `${gu} ${place} ${n}곳의 사진·주소·등록가격을 비교하세요. ${low !== "—" ? `소개 매장 중 샵 기준 최저 ${low}. ` : ""}샥에서 디자인을 둘러보고 로그인 후 네이버 예약으로 이동하세요.`;
+  const desc = `${gu} ${place} ${n}곳의 사진·주소·등록가격을 비교하세요. ${low !== "—" ? `가격 등록 ${prices.length}곳의 매장별 최저가 중앙값은 ${mid}입니다. ` : ""}최종 금액과 시간은 네이버 예약에서 확인하세요.`;
   const url = `${SITE}/${cat}/${sl}/`;
 
   // 사진 캐러셀 — 실제 매장 사진(앞쪽 최대 8곳). 이미지 alt에 "지역 업종 상호"를 넣어 이미지 검색·
@@ -154,12 +154,12 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   };
 
   const priceAnswer = prices.length
-    ? `소개된 ${n}곳 중 가격이 있는 ${prices.length}곳의 샵별 최저 등록가격은 ${low}부터이고, 그 값들의 중앙값은 ${mid}입니다. 동일 시술의 평균 가격이나 사진 속 디자인의 확정 견적은 아닙니다.`
-    : "비교 가능한 등록가격이 부족합니다. 매장 상세와 네이버 예약에서 원하는 시술의 가격을 확인해 주세요.";
+    ? `샥의 ${gu} ${place} 소개 매장 ${n}곳 중 ${prices.length}곳에 가격이 등록돼 있습니다. 매장별 최저 등록가격의 중앙값은 ${mid}이며 가장 낮은 등록가격은 ${low}입니다. 동일 시술의 평균 가격이나 사진 속 디자인의 확정 견적은 아닙니다.`
+    : `${gu} ${place} 소개 매장에는 비교 가능한 등록가격이 없습니다. 매장 상세와 네이버 예약에서 원하는 시술의 가격을 확인해 주세요.`;
   const faqs = [
     [`${gu} ${place} 가격은 얼마인가요?`, priceAnswer],
     [`${gu} ${place} 당일 예약은 어떻게 확인하나요?`, "샵 상세의 빈자리 정보를 참고하고 네이버 예약에서 시술·담당자·시간을 다시 확인하세요. 수집 시차가 있어 표시된 시간이 예약 가능 여부를 보장하지는 않습니다."],
-    ["사진을 보고 같은 샵을 예약할 수 있나요?", "사진이나 매장 이름을 선택하면 로그인 후 해당 샵 상세를 볼 수 있어요. 네이버 예약 버튼으로 이동해 예약하세요. 버튼 클릭은 예약 완료를 뜻하지 않습니다."],
+    ["사진을 보고 같은 샵을 예약할 수 있나요?", "사진이나 매장 이름을 선택하면 해당 매장으로 연결됩니다. 네이버 예약 버튼으로 이동해 예약하세요. 버튼 클릭은 예약 완료를 뜻하지 않습니다."],
     ["사진 속 시술도 표시된 최저가격으로 받을 수 있나요?", "표시 가격은 샵 기준 최저 등록가격입니다. 사진별 시술 견적과 연결되어 있지 않으며 제거·길이·추가 옵션 등에 따라 달라질 수 있어요."],
     ["목록은 인기 순위인가요?", "수집된 매장 중 일부를 소개하는 목록으로 지역 전체 매장 수나 인기 순위가 아닙니다. 일반샵과 파트너샵이 함께 포함될 수 있어요."],
   ];
@@ -171,7 +171,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   };
   const faqHtml = faqs.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join("");
 
-  const tldr = `<section class="tldr" aria-labelledby="quick-answer"><h2 id="quick-answer">${esc(gu)} ${esc(place)} 선택 전 알아둘 점</h2><p>${esc(priceAnswer)}</p><p>사진과 주소로 매장을 비교하고, 최종 가격·예약 가능한 시간은 네이버 예약에서 확인하세요.</p></section>`;
+  const tldr = `<section class="tldr" aria-labelledby="quick-answer"><h2 id="quick-answer">${esc(gu)} ${esc(place)} 가격은 얼마인가요?</h2><p>${esc(priceAnswer)}</p><p><a href="/about-data.html">가격 집계 기준과 출처</a> · 최종 금액과 시간은 네이버 예약에서 확인하세요.</p></section>`;
 
   // 같은 카테고리 다른 지역 내부링크
   const linkTargets = (entry.nearby && entry.nearby.length)
@@ -284,7 +284,7 @@ ${appBlock(cat, gu, sl, "region")}
 ${popHtml}
 <h2>자주 묻는 질문</h2>
 <dl class="faq">${faqHtml}</dl>
-<section class="tldr"><h2>사진 탐색부터 예약까지</h2><ol><li>지역과 분야를 선택하고 사진을 둘러보세요.</li><li>카카오·네이버 로그인 후 샵 상세에서 사진과 가격을 확인하세요.</li><li>네이버 예약에서 시술·담당자·시간과 최종 금액을 확인하고 예약하세요.</li></ol><p>비회원도 피드를 둘러볼 수 있어요.</p></section>
+<section class="tldr"><h2>사진 탐색부터 예약까지</h2><ol><li>지역과 분야를 선택하고 사진을 둘러보세요.</li><li>디자인 상세에서 ‘예약 가능한 빈자리 보기’를 누른 뒤 카카오 또는 네이버로 로그인하세요.</li><li>네이버 예약에서 시술·담당자·시간과 최종 금액을 확인하고 예약하세요.</li></ol><p>사진 피드와 디자인 상세는 로그인 없이 볼 수 있어요.</p></section>
 <div class="links"><b style="color:#666">다른 지역 ${esc(label)}</b> · <a href="/${cat}/" style="color:#ec4899;font-weight:600">전국 ${esc(place)} 전체보기</a><br>${links}</div>
 <p class="src">출처: 네이버 플레이스 등 매장 공개 정보를 샥이 목록으로 집계했습니다. 가격은 조건·옵션에 따라 달라질 수 있습니다. 사진의 권리는 각 권리자에게 있으며 수정·삭제 요청을 받습니다. <a href="/about-data.html">데이터 출처·집계 기준</a></p>
 </main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="mailto:contact@themuselab.kr">정보 수정·삭제 문의</a></footer>
@@ -292,7 +292,7 @@ ${popHtml}
 }
 
 // 카테고리 허브(/{cat}/) — 전 지역 링크 모음. 내부링크 그래프 강화(색인율↑).
-function renderHub(cat, catData, nowIso, freshLabel) {
+function renderHub(cat, catData, nowIso) {
   const info = CATEGORIES[cat];
   const place = info.place, label = info.ko;
   const order = [...new Set([...(catData.order || []), ...Object.keys(catData.data)])].filter((g) => catData.data[g]);
@@ -300,7 +300,7 @@ function renderHub(cat, catData, nowIso, freshLabel) {
   const totalShops = new Set(order.flatMap(g => catData.data[g].shops.map(s => String(s.id)))).size;
   const url = `${SITE}/${cat}/`;
   const title = `전국 ${place} ${totalShops.toLocaleString("en-US")}곳 · 지역별 사진·가격 비교 | 샥`;
-  const desc = `전국 ${nRegion}개 지역에서 소개하는 ${place} ${totalShops.toLocaleString("en-US")}곳의 사진·등록가격을 비교하세요. 로그인 후 샵 상세를 보고 네이버 예약에서 최종 예약을 확인하세요.`;
+  const desc = `전국 ${nRegion}개 지역에서 소개하는 ${place} ${totalShops.toLocaleString("en-US")}곳의 사진·등록가격을 비교하세요. 지역을 선택해 매장 주소를 찾고 네이버 예약에서 시술 시간과 최종 가격을 확인하세요.`;
   const regionLinks = order.map((g) => `<a href="/${cat}/${slugOf(g)}/">${esc(g)} ${esc(label)}</a>`).join(" · ");
   const crossHub = Object.keys(CATEGORIES)
     .filter((c) => c !== cat && CATS[c])
@@ -312,8 +312,30 @@ function renderHub(cat, catData, nowIso, freshLabel) {
       { "@type": "ListItem", position: 2, name: `전국 ${place}`, item: url },
     ],
   };
+  const questions = [
+    [`샥에서 전국 ${place} 몇 곳을 비교할 수 있나요?`,
+      `${nRegion}개 지역의 ${place} 매장 ${totalShops.toLocaleString("ko-KR")}곳을 소개합니다. 같은 매장은 한 번만 집계하며, 전국 전체 업소 수와는 다릅니다.`],
+    [`${place} 가격은 어떻게 비교하나요?`,
+      "지역을 선택하면 가격을 등록한 매장 수와 매장별 최저 등록가격을 확인할 수 있습니다. 같은 시술끼리 비교하려면 매장별 메뉴와 추가 비용을 함께 확인하세요."],
+    ["사진을 보려면 로그인해야 하나요?",
+      "사진 피드와 디자인 상세는 로그인 없이 볼 수 있습니다. 디자인 상세에서 ‘예약 가능한 빈자리 보기’를 누르면 로그인이 필요합니다. 예약은 네이버 예약에서 진행합니다."],
+  ];
+  const faq = {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: questions.map(([name, text]) => ({
+      "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
+    })),
+  };
   const pageLd = {
-    "@context": "https://schema.org", "@type": "CollectionPage",
+    "@context": "https://schema.org", "@type": "CollectionPage", "@id": url,
+    publisher: { "@type": "Organization", "@id": `${SITE}/#organization`, name: "뮤즈랩", url: SITE },
+    citation: `${SITE}/about-data.html`,
+    mainEntity: {
+      "@type": "ItemList", numberOfItems: nRegion,
+      itemListElement: order.map((g, i) => ({
+        "@type": "ListItem", position: i + 1, name: `${g} ${label}`, url: `${url}${slugOf(g)}/`,
+      })),
+    },
     name: title, url, inLanguage: "ko-KR", dateModified: nowIso, description: desc,
     isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], url: `${SITE}/` },
   };
@@ -352,12 +374,16 @@ footer{margin-top:30px;font-size:12px;color:#aaa}
 ${APP_CSS}
 </style></head>
 <body><div class="wrap"><main id="main">
+<nav aria-label="현재 위치"><a href="/">샥</a> › ${esc(place)}</nav>
 <h1>전국 ${esc(place)} · 지역별 사진·가격 비교</h1>
-<p class="sub">전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 ${esc(place)}을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 사진·가격을 비교하세요.</p>
+<p class="sub">전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 매장을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 사진·가격을 비교하세요.</p>
 <div class="tabs"><span class="tab" style="background:#ec4899;color:#fff">${esc(label)}</span>${crossHub}</div>
 <a class="cta" href="${SITE}/?cat=${encodeURIComponent(label)}">내 주변 ${esc(place)} 사진 피드 둘러보기 →</a>
 <h2>지역별 ${esc(place)}</h2>
 <p class="regions">${regionLinks}</p>
+<h2>자주 묻는 질문</h2>
+<dl>${questions.map(([q,a]) => `<dt><strong>${esc(q)}</strong></dt><dd style="margin:4px 0 16px">${esc(a)}</dd>`).join("")}</dl>
+<script type="application/ld+json">${jsonLd(faq)}</script>
 ${appBlock(cat, "전국", "hub", "hub")}
 
 </main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="mailto:contact@themuselab.kr">정보 수정·삭제 문의</a></footer>
@@ -399,7 +425,7 @@ export default function handler(req, res) {
 
   // gu 없음 → 카테고리 허브 페이지
   if (!raw) {
-    const html = renderHub(cat, catData, Object.values(catData.data).map(e => modifiedAt(e)).sort().at(-1), "소개 목록");
+    const html = renderHub(cat, catData, Object.values(catData.data).map(e => modifiedAt(e)).sort().at(-1));
     res.statusCode = 200;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=3600");
