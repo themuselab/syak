@@ -8,12 +8,7 @@
 
 - [네일샵](https://www.themuselab.kr/nail/)
 - [헤어샵](https://www.themuselab.kr/hair/)
-- [속눈썹샵](https://www.themuselab.kr/eyelash/)
-- [왁싱샵](https://www.themuselab.kr/waxing/)
 - [반영구](https://www.themuselab.kr/pmu/)
-- [피부관리](https://www.themuselab.kr/skincare/)
-- [마사지샵](https://www.themuselab.kr/massage/)
-- [태닝샵](https://www.themuselab.kr/tanning/)
 - [전체 사이트맵](https://www.themuselab.kr/sitemap.xml)
 
 ## 해석 기준

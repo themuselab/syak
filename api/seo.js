@@ -1,4 +1,4 @@
-// 카테고리×지역 SEO/GEO 랜딩 — 단일 서버리스 함수 (nail/hair/waxing/eyelash).
+// 카테고리×지역 SEO/GEO 랜딩 — 단일 서버리스 함수 (nail/hair/pmu).
 // 요청(/{cat}/{slug})마다 regions.json의 해당 카테고리·지역 데이터로 완성 HTML 렌더.
 //  - URL 영문 슬러그(/nail/gangnam/), canonical=영문. 기존 한글 URL은 301→영문.
 //  - 자동 리다이렉트 없음(콘텐츠 우선). CTA로 앱 진입(유입 퍼널).
@@ -366,8 +366,8 @@ ${appBlock(cat, "전국", "hub", "hub")}
 
 // 진짜 없는 페이지 → 404(noindex). 소프트404(200 반환) 회피 — 색인 예산 보호.
 // 주의: 데이터 "없음"에만 404. 조회 실패(못 가져옴)는 여기 오지 않음(로컬 JSON이라 항상 존재).
-function notFound(res) {
-  res.statusCode = 404;
+function notFound(res, status = 404) {
+  res.statusCode = status;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=60"); // 404 베이크 방지: 짧게만 캐시
   res.end(`<!doctype html><html lang="ko"><head><meta charset="UTF-8">` +
@@ -385,8 +385,13 @@ export default function handler(req, res) {
   let cat = (req.query && req.query.cat) || "";
   if (Array.isArray(cat)) cat = cat[0];
   cat = String(cat).toLowerCase();
+  // 기존 URL은 Vercel rewrite를 유지해 앱 대신 삭제 응답을 반환한다.
+  if (["waxing", "eyelash", "massage", "skincare", "tanning"].includes(cat)) {
+    notFound(res, 410);
+    return;
+  }
   const catData = CATS[cat];
-  if (!CATEGORIES[cat] || !catData) { notFound(res); return; }
+  if (!Object.hasOwn(CATEGORIES, cat) || !catData) { notFound(res); return; }
 
   let raw = req.query && req.query.gu;
   if (Array.isArray(raw)) raw = raw[0];

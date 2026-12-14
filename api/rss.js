@@ -35,7 +35,7 @@ export default function handler(_req, res) {
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<rss version="2.0"><channel>` +
     `<title>샥 — 지금 예약 되는 동네 뷰티샵</title><link>${SITE}/</link>` +
-    `<description>지역별 네일·헤어·속눈썹·왁싱·피부·마사지 샵의 사진과 등록가격 비교</description>` +
+    `<description>지역별 네일·헤어·반영구 샵의 사진과 등록가격 비교</description>` +
     `<language>ko</language><lastBuildDate>${pubDate}</lastBuildDate>\n` +
     items.join("\n") + `\n</channel></rss>\n`;
 

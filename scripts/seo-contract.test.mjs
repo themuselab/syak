@@ -1,14 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/seo.js';
+import rss from '../api/rss.js';
 import sitemap from '../api/sitemap.js';
 import {categories, pages, jsonLd, modifiedAt, observedAt} from '../api/_seo-data.js';
 import {slugFor} from '../api/_romanize.js';
 function render(query, fn=handler) {const result={headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};fn({query},result);return result;}
-test('Goyang waxing excludes the delisted shop from HTML and structured data',()=>{
-  const {statusCode,body}=render({cat:'waxing',gu:'goyang'});
-  assert.equal(statusCode,200);
-  assert.doesNotMatch(body,/1219911866|캐리랩 라이콘스파에센셜/);
+test('only active categories are listed and retired URLs are gone',()=>{
+  assert.deepEqual(Object.keys(categories).sort(),['hair','nail','pmu']);
+  for(const cat of ['waxing','eyelash','massage','skincare','tanning']){
+    for(const query of [{cat},{cat,gu:'goyang'}]){
+      const {statusCode,body}=render(query);
+      assert.equal(statusCode,410);
+      assert.match(body,/noindex/);
+      assert.doesNotMatch(body,/1219911866|캐리랩/);
+    }
+    for(const fn of [sitemap,rss])assert.ok(!render({},fn).body.includes('/'+cat+'/'));
+  }
 });
 test('every listed page has matching canonical, visible FAQ and parseable safe structured data',()=>{
   const urls=new Set();
