@@ -1,35 +1,47 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import {
+  adCardHeight,
+  creativeHeight,
+  type feedAdLayout,
+} from "./feedAdLayout";
 
 export function FeedAd({
   slot,
   top,
-  width,
+  format,
   onFail,
 }: {
   slot: number;
   top: number;
-  width: number;
-  onFail: Dispatch<SetStateAction<Set<number>>>;
+  format: NonNullable<ReturnType<typeof feedAdLayout>>;
+  onFail: Dispatch<SetStateAction<Set<string>>>;
 }) {
+  const { width, unit, left } = format;
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const callback = "syakAdFail" + slot;
+    const callback = "syakAdFail" + width + "_" + slot;
+    let active = true;
     const fail = () => {
-      if (el.isConnected) onFail((prev) => new Set(prev).add(slot));
+      if (active && el.isConnected)
+        onFail((prev) => new Set(prev).add(unit + ":" + slot));
     };
     const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting) || !el.isConnected)
+      if (
+        !active ||
+        !entries.some((entry) => entry.isIntersecting) ||
+        !el.isConnected
+      )
         return;
       observer.disconnect();
       const ins = document.createElement("ins");
       ins.className = "kakao_ad_area";
       ins.style.display = "none";
       Object.assign(ins.dataset, {
-        adUnit: "DAN-K6ZvADhJd7u8Obn1",
-        adWidth: "300",
-        adHeight: "250",
+        adUnit: unit,
+        adWidth: String(width),
+        adHeight: String(creativeHeight),
         adOnfail: callback,
       });
       Reflect.set(window, callback, fail);
@@ -41,21 +53,22 @@ export function FeedAd({
     });
     observer.observe(el);
     return () => {
+      active = false;
       observer.disconnect();
       if (Reflect.get(window, callback) === fail)
         Reflect.deleteProperty(window, callback);
       el.replaceChildren();
     };
-  }, [slot, onFail]);
+  }, [slot, onFail, unit, width]);
   return (
     <aside
       aria-label="광고"
       style={{
         position: "absolute",
-        left: (width - 300) / 2,
+        left,
         top,
-        width: 300,
-        height: 282,
+        width,
+        height: adCardHeight,
         display: "grid",
         justifyItems: "center",
         alignContent: "start",
@@ -66,7 +79,7 @@ export function FeedAd({
       <span style={{ fontSize: 11, lineHeight: "24px", fontWeight: 600 }}>
         광고
       </span>
-      <div ref={host} style={{ width: 300, height: 250 }} />
+      <div ref={host} style={{ width, height: creativeHeight }} />
     </aside>
   );
 }

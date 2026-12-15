@@ -1,4 +1,5 @@
 import { FeedAd } from "./FeedAd";
+import { adCardHeight, feedAdLayout } from "./feedAdLayout";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
@@ -168,19 +169,20 @@ export function PortfolioGrid({
       window.removeEventListener("resize", schedule);
     };
   }, []);
-  const [failed, setFailed] = useState<Set<number>>(() => new Set());
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const columns = Array.from({ length: layout.count }, (_, index) => ({
     height: index % 2 ? layout.stagger : 0,
     tiles: [] as { card: PortfolioCard; top: number; height: number }[],
-    ads: [] as { slot: number; top: number; width: number }[],
+    ads: [] as { slot: number; top: number }[],
   }));
-  const pitch = layout.width + layout.columnGap;
-  const span = Math.ceil((300 + layout.columnGap) / pitch);
-  const enabled = feedAds && canShowFeedAds() && span <= columns.length;
+  const format =
+    feedAds && canShowFeedAds()
+      ? feedAdLayout(layout.width, layout.columnGap, columns.length)
+      : null;
   for (let index = 0; index < items.length && layout.width > 0; index++) {
     const card = items[index];
     const column =
-      enabled && index >= 12
+      format && index >= 12
         ? columns.reduce((a, b) => (a.height <= b.height ? a : b))
         : columns[index % columns.length];
     const lines =
@@ -196,9 +198,10 @@ export function PortfolioGrid({
     if (column.height + size >= layout.top && column.height <= layout.bottom)
       column.tiles.push({ card, top: column.height, height: size });
     column.height += size + layout.gap;
-    if (!enabled || (index + 1) % 12 !== 0) continue;
+    if (!format || (index + 1) % 12 !== 0) continue;
     const slot = (index + 1) / 12;
-    if (failed.has(slot)) continue;
+    if (failed.has(format.unit + ":" + slot)) continue;
+    const { span } = format;
     // Reserve adjacent columns without stretching the fixed-size banner.
     let start = 0;
     let top = Infinity;
@@ -209,14 +212,10 @@ export function PortfolioGrid({
         top = y;
       }
     }
-    if (top + 282 >= layout.top && top <= layout.bottom)
-      columns[start].ads.push({
-        slot,
-        top,
-        width: span * pitch - layout.columnGap,
-      });
+    if (top + adCardHeight >= layout.top && top <= layout.bottom)
+      columns[start].ads.push({ slot, top });
     for (let k = start; k < start + span; k++)
-      columns[k].height = top + 282 + layout.gap;
+      columns[k].height = top + adCardHeight + layout.gap;
   }
   return (
     <div className="v2-grid" ref={grid}>
@@ -248,9 +247,15 @@ export function PortfolioGrid({
               />
             </div>
           ))}
-          {ads.map((ad) => (
-            <FeedAd key={"ad-" + ad.slot} {...ad} onFail={setFailed} />
-          ))}
+          {format &&
+            ads.map((ad) => (
+              <FeedAd
+                key={format.unit + ad.slot}
+                format={format}
+                {...ad}
+                onFail={setFailed}
+              />
+            ))}
         </div>
       ))}
     </div>
