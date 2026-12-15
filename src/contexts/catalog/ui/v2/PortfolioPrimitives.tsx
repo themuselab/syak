@@ -1,9 +1,10 @@
+import { FeedAd } from "./FeedAd";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
-import { imageOverscan } from '../../../../shared/consumer/imagePolicy';
-import { usePhotoImpression } from '../../../../shared/consumer/portfolioAnalytics';
-import { trackPortfolio } from '../../../../shared/platform/portfolio-tracking';
+import { imageOverscan } from "../../../../shared/consumer/imagePolicy";
+import { usePhotoImpression } from "../../../../shared/consumer/portfolioAnalytics";
+import { trackPortfolio } from "../../../../shared/platform/portfolio-tracking";
 export type V2IconName =
   | "home-outline"
   | "user-solid"
@@ -79,10 +80,20 @@ export function PortfolioTile({
     </button>
   );
 }
+function canShowFeedAds() {
+  return (
+    import.meta.env.VITE_TARGET === "vercel" &&
+    ["www.themuselab.kr", "themuselab.kr"].includes(location.hostname) &&
+    !("ReactNativeWebView" in window)
+  );
+}
+
 export function PortfolioGrid({
+  feedAds = false,
   items,
   onSelect,
 }: {
+  feedAds?: boolean;
   items: PortfolioCard[];
   onSelect: (card: PortfolioCard) => void;
 }) {
@@ -90,6 +101,7 @@ export function PortfolioGrid({
   const [layout, setLayout] = useState({
     count: 2,
     width: 0,
+    columnGap: 0,
     gap: 16,
     stagger: 128,
     descriptions: true,
@@ -122,6 +134,7 @@ export function PortfolioGrid({
           Number(getComputedStyle(element).getPropertyValue("--v2-columns")) ||
           2,
         width: column.getBoundingClientRect().width,
+        columnGap: parseFloat(getComputedStyle(element).columnGap) || 0,
         gap: parseFloat(style.rowGap) || 0,
         stagger: second
           ? parseFloat(getComputedStyle(second).paddingTop) || 0
@@ -155,62 +168,88 @@ export function PortfolioGrid({
       window.removeEventListener("resize", schedule);
     };
   }, []);
+  const [failed, setFailed] = useState<Set<number>>(() => new Set());
+  const columns = Array.from({ length: layout.count }, (_, index) => ({
+    height: index % 2 ? layout.stagger : 0,
+    tiles: [] as { card: PortfolioCard; top: number; height: number }[],
+    ads: [] as { slot: number; top: number; width: number }[],
+  }));
+  const pitch = layout.width + layout.columnGap;
+  const span = Math.ceil((300 + layout.columnGap) / pitch);
+  const enabled = feedAds && canShowFeedAds() && span <= columns.length;
+  for (let index = 0; index < items.length && layout.width > 0; index++) {
+    const card = items[index];
+    const column = columns[index % columns.length];
+    const lines =
+      1 + Number(!!card.treatmentName) + Number(card.shopMinPrice != null);
+    const description = layout.descriptions
+      ? 6 +
+        16 +
+        (card.treatmentName ? 18 : 0) +
+        (card.shopMinPrice != null ? 20 : 0) +
+        (lines - 1) * 2
+      : 0;
+    const size = layout.width / (175.5 / 225) + description;
+    if (column.height + size >= layout.top && column.height <= layout.bottom)
+      column.tiles.push({ card, top: column.height, height: size });
+    column.height += size + layout.gap;
+    if (!enabled || (index + 1) % 12 !== 0) continue;
+    const slot = (index + 1) / 12;
+    if (failed.has(slot)) continue;
+    // Reserve adjacent columns without stretching the fixed-size banner.
+    let start = 0;
+    let top = Infinity;
+    for (let k = 0; k <= columns.length - span; k++) {
+      const y = Math.max(...columns.slice(k, k + span).map((c) => c.height));
+      if (y < top) {
+        start = k;
+        top = y;
+      }
+    }
+    if (top + 282 >= layout.top && top <= layout.bottom)
+      columns[start].ads.push({
+        slot,
+        top,
+        width: span * pitch - layout.columnGap,
+      });
+    for (let k = start; k < start + span; k++)
+      columns[k].height = top + 282 + layout.gap;
+  }
   return (
     <div className="v2-grid" ref={grid}>
-      {Array.from({ length: layout.count }, (_, column) => {
-        let height = 0;
-        const visible: { card: PortfolioCard; top: number; height: number }[] =
-          [];
-        const offset = column % 2 ? layout.stagger : 0;
-        for (let index = column; index < items.length; index += layout.count) {
-          const card = items[index];
-          const lines =
-            1 +
-            Number(!!card.treatmentName) +
-            Number(card.shopMinPrice != null);
-          const description = layout.descriptions
-            ? 6 +
-              16 +
-              (card.treatmentName ? 18 : 0) +
-              (card.shopMinPrice != null ? 20 : 0) +
-              (lines - 1) * 2
-            : 0;
-          const size = layout.width / (175.5 / 225) + description;
-          if (
-            layout.width > 0 &&
-            height + offset + size >= layout.top &&
-            height + offset <= layout.bottom
-          )
-            visible.push({ card, top: height, height: size });
-          height += size + layout.gap;
-        }
-        return (
-          <div
-            className="v2-column"
-            key={column}
-            style={{
-              position: "relative",
-              height: Math.max(0, height - layout.gap),
-              flexShrink: 0,
-            }}
-          >
-            {visible.map((item) => (
-              <div
-                key={item.card.id}
-                style={{
-                  position: "absolute",
-                  top: item.top + offset,
-                  left: 0,
-                  right: 0,
-                  height: item.height,
-                }}
-              >
-                <PortfolioTile card={item.card} onSelect={onSelect} priority={item.top + offset < layout.bottom - imageOverscan()} />
-              </div>
-            ))}
-          </div>
-        );
-      })}
+      {columns.map(({ height, tiles, ads }, column) => (
+        <div
+          className="v2-column"
+          key={column}
+          style={{
+            position: "relative",
+            height: Math.max(0, height - layout.gap),
+            flexShrink: 0,
+          }}
+        >
+          {tiles.map((item) => (
+            <div
+              key={item.card.id}
+              style={{
+                position: "absolute",
+                top: item.top,
+                left: 0,
+                right: 0,
+                height: item.height,
+              }}
+            >
+              <PortfolioTile
+                card={item.card}
+                onSelect={onSelect}
+                priority={item.top < layout.bottom - imageOverscan()}
+              />
+            </div>
+          ))}
+          {ads.map((ad) => (
+            <FeedAd key={"ad-" + ad.slot} {...ad} onFail={setFailed} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
