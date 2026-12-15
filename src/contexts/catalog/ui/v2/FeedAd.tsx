@@ -3,12 +3,12 @@ import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 export function FeedAd({
   slot,
   top,
-  scale,
+  width,
   onFail,
 }: {
   slot: number;
   top: number;
-  scale: number;
+  width: number;
   onFail: Dispatch<SetStateAction<Set<number>>>;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -52,42 +52,21 @@ export function FeedAd({
       aria-label="광고"
       style={{
         position: "absolute",
-        left: 0,
+        left: (width - 300) / 2,
         top,
-        width: "100%",
-        textAlign: "center",
+        width: 300,
+        height: 282,
+        display: "grid",
+        justifyItems: "center",
+        alignContent: "start",
         background: "rgba(128,128,128,.06)",
         borderRadius: 14,
       }}
     >
-      <span
-        style={{
-          display: "block",
-          fontSize: 11,
-          lineHeight: "24px",
-          fontWeight: 600,
-        }}
-      >
+      <span style={{ fontSize: 11, lineHeight: "24px", fontWeight: 600 }}>
         광고
       </span>
-      <div
-        style={{
-          width: 300 * scale,
-          height: 250 * scale,
-          overflow: "clip",
-          marginInline: "auto",
-        }}
-      >
-        <div
-          ref={host}
-          style={{
-            width: 300,
-            height: 250,
-            transformOrigin: "top left",
-            transform: `scale(${scale})`,
-          }}
-        />
-      </div>
+      <div ref={host} style={{ width: 300, height: 250 }} />
     </aside>
   );
 }

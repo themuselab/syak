@@ -101,6 +101,7 @@ export function PortfolioGrid({
   const [layout, setLayout] = useState({
     count: 2,
     width: 0,
+    columnGap: 0,
     gap: 16,
     stagger: 128,
     descriptions: true,
@@ -133,6 +134,7 @@ export function PortfolioGrid({
           Number(getComputedStyle(element).getPropertyValue("--v2-columns")) ||
           2,
         width: column.getBoundingClientRect().width,
+        columnGap: parseFloat(getComputedStyle(element).columnGap) || 0,
         gap: parseFloat(style.rowGap) || 0,
         stagger: second
           ? parseFloat(getComputedStyle(second).paddingTop) || 0
@@ -170,17 +172,17 @@ export function PortfolioGrid({
   const columns = Array.from({ length: layout.count }, (_, index) => ({
     height: index % 2 ? layout.stagger : 0,
     tiles: [] as { card: PortfolioCard; top: number; height: number }[],
-    ads: [] as { slot: number; top: number }[],
+    ads: [] as { slot: number; top: number; width: number }[],
   }));
-  const enabled = feedAds && canShowFeedAds();
-  const scale = Math.min(1, layout.width / 300);
-  const adHeight = 24 + 250 * scale;
-  const shortest = () =>
-    columns.reduce((a, b) => (a.height <= b.height ? a : b));
+  const pitch = layout.width + layout.columnGap;
+  const span = Math.ceil((300 + layout.columnGap) / pitch);
+  const enabled = feedAds && canShowFeedAds() && span <= columns.length;
   for (let index = 0; index < items.length && layout.width > 0; index++) {
     const card = items[index];
     const column =
-      enabled && index >= 12 ? shortest() : columns[index % columns.length];
+      enabled && index >= 12
+        ? columns.reduce((a, b) => (a.height <= b.height ? a : b))
+        : columns[index % columns.length];
     const lines =
       1 + Number(!!card.treatmentName) + Number(card.shopMinPrice != null);
     const description = layout.descriptions
@@ -197,11 +199,24 @@ export function PortfolioGrid({
     if (!enabled || (index + 1) % 12 !== 0) continue;
     const slot = (index + 1) / 12;
     if (failed.has(slot)) continue;
-    const target = shortest();
-    const top = target.height;
-    if (top + adHeight >= layout.top && top <= layout.bottom)
-      target.ads.push({ slot, top });
-    target.height += adHeight + layout.gap;
+    // Reserve adjacent columns without stretching the fixed-size banner.
+    let start = 0;
+    let top = Infinity;
+    for (let k = 0; k <= columns.length - span; k++) {
+      const y = Math.max(...columns.slice(k, k + span).map((c) => c.height));
+      if (y < top) {
+        start = k;
+        top = y;
+      }
+    }
+    if (top + 282 >= layout.top && top <= layout.bottom)
+      columns[start].ads.push({
+        slot,
+        top,
+        width: span * pitch - layout.columnGap,
+      });
+    for (let k = start; k < start + span; k++)
+      columns[k].height = top + 282 + layout.gap;
   }
   return (
     <div className="v2-grid" ref={grid}>
@@ -234,12 +249,7 @@ export function PortfolioGrid({
             </div>
           ))}
           {ads.map((ad) => (
-            <FeedAd
-              key={"ad-" + ad.slot}
-              {...ad}
-              scale={scale}
-              onFail={setFailed}
-            />
+            <FeedAd key={"ad-" + ad.slot} {...ad} onFail={setFailed} />
           ))}
         </div>
       ))}
