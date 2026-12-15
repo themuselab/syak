@@ -15,6 +15,10 @@ test('every SEO shop card and photo opens its own detail; region CTA stays a reg
       assert.equal(res.statusCode, 200);
       const cards = [...html.matchAll(/<li class="card"><a href="([^"]+)"/g)];
       assert.equal(cards.length, entry.shops.length);
+      const rows = [...html.matchAll(/<li class="(card|seo-ad)"/g)].map(m => m[1]);
+      assert.equal(rows.length, cards.length + Math.floor(cards.length / 8));
+      rows.forEach((row, i) => assert.equal(row, (i + 1) % 9 ? 'card' : 'seo-ad'));
+      assert.equal(html.includes('/seo-adfit.js'), cards.length >= 8);
       cards.forEach((match, i) => {
         const url = new URL(match[1]);
         assert.equal(url.searchParams.get('shop'), String(entry.shops[i].id));

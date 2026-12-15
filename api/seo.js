@@ -131,6 +131,9 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
         menuLine + roadLine +
         `<div class="badges">${badges.join("")}</div></a></li>`
     );
+    if ((i + 1) % 8 === 0) {
+      cards.push(`<li class="seo-ad" data-nosnippet><aside aria-label="광고"><span>광고</span><div></div></aside></li>`);
+    }
     itemsLd.push({
       "@type": "ListItem", position: i + 1,
       item: {
@@ -249,6 +252,11 @@ h1{font-size:24px;margin:8px 0 6px}.sub{color:#666;font-size:14px;margin:0 0 14p
 h2{font-size:17px;margin:26px 0 6px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}.tab{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:#f4f4f5;color:#555;text-decoration:none}.tab.on{background:#ec4899;color:#fff}
 ul{list-style:none;padding:0;margin:0}.card{border-top:1px solid #f1f1f3}.card a{display:block;padding:12px 2px;text-decoration:none;color:inherit}
+.seo-ad aside{width:300px;height:274px;margin:18px auto;text-align:center}
+.seo-ad span{display:block;font-size:11px;line-height:24px;color:#666}
+.seo-ad{display:none}
+@media(min-width:332px){.seo-ad.ready{display:flow-root}}
+@media(min-width:300px) and (max-width:331px){.seo-ad.ready{display:flow-root;margin-inline:-16px}}
 .nm{font-weight:700;font-size:15px}.meta{font-size:13px;color:#666;margin-top:2px}
 .mn{font-size:12px;color:#ec4899;margin-top:3px;font-weight:600}.rd{font-size:12px;color:#999;margin-top:2px}
 .bars{margin:6px 0 2px}.bar{display:flex;align-items:center;gap:8px;margin:5px 0}.bl{font-size:12px;color:#555;width:64px}.bt{flex:1;height:8px;background:#f1f1f3;border-radius:6px;overflow:hidden}.bt i{display:block;height:100%;background:#ec4899;border-radius:6px}.bn{font-size:12px;color:#888;width:34px;text-align:right}
@@ -286,6 +294,7 @@ ${cta(lg, cat, gu, "cta_top", "cta", `${esc(gu)} ${esc(place)} 사진 피드 둘
 ${carousel}
 <h2>${esc(gu)} ${esc(place)} 목록</h2>
 <ul>${cards.join("")}</ul>
+${n >= 8 ? '<script defer src="/seo-adfit.js"></script>' : ""}
 ${cta(lg, cat, gu, "cta_bottom", "cta", "사진을 보고 마음에 드는 샵 찾기 →")}
 ${appBlock(cat, gu, sl, "region")}
 ${popHtml}
