@@ -59,7 +59,7 @@ ol { padding-left:20px }
 .b { margin-top:6px; padding:3px 8px; background:var(--syak-bg); border-radius:6px; font-size:12px }
 .seo-ad { display:none; grid-column:1/-1 }
 .seo-ad aside { width:300px; height:274px; margin:12px auto; text-align:center; font-size:11px; line-height:24px; color:var(--quiet) }
-@media(min-width:300px) { .seo-ad.ready { display:flow-root; margin-inline:-16px } }
+@media(min-width:300px) { .seo-ads .seo-ad, .seo-ad.ready { display:flow-root; margin-inline:-16px } }
 .app,.menus li { justify-content:space-between }
 .app-t span { display:block }
 .app-b { padding:10px 14px; font-weight:700; font-size:13px; border-radius:var(--syak-radius) }

@@ -56,7 +56,7 @@ function SearchSection({
           error={feed.error}
           hasMore={false}
           onMore={feed.loadMore}
-          onRetry={feed.refresh}
+          onRetry={feed.retry}
         />
       )}
       {!feed.loading && !feed.error && !feed.items.length && (

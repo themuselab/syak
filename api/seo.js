@@ -271,6 +271,7 @@ ${tldr}
 ${bandHtml ? `<h2>${esc(gu)} ${esc(place)} 가격대 분포</h2><div class="bars">${bandHtml}</div>` : ""}
 ${cta(lg, cat, gu, "cta_top", "cta", `${esc(gu)} ${esc(place)} 사진 피드 둘러보기 →`)}
 <h2>${esc(gu)} ${esc(place)} 목록</h2>
+${n >= 8 ? `<script>if(["www.themuselab.kr","themuselab.kr"].includes(location.hostname)&&!("ReactNativeWebView" in window)&&"IntersectionObserver" in window)document.documentElement.classList.add("seo-ads")</script>` : ""}
 <ul class="shops">${cards.join("")}</ul>
 ${n >= 8 ? '<script defer src="/seo-adfit.js"></script>' : ""}
 ${cta(lg, cat, gu, "cta_bottom", "cta", "사진을 보고 마음에 드는 샵 찾기 →")}

@@ -59,10 +59,10 @@ export function usePortfolioFeed(filters: PortfolioFilters) {
   },[key]);
   useEffect(()=>{void load(true);return()=>{request.current?.abort();busy.current=false;};},[load,revision]);
   useEffect(()=>{
-    const resume=()=>{if(document.visibilityState==='visible'&&busy.current&&Date.now()-startedAt.current>15000)void load(true);};
+    const resume=()=>{if(document.visibilityState==='visible'&&busy.current&&Date.now()-startedAt.current>15000){request.current?.abort();busy.current=false;void load(!next.current);}};
     document.addEventListener('visibilitychange',resume);
     window.addEventListener('pageshow',resume);
     return()=>{document.removeEventListener('visibilitychange',resume);window.removeEventListener('pageshow',resume);};
   },[load]);
-  return {answer,items,loading,error,hasMore,loadMore:()=>load(false),refresh:()=>setRevision(x=>x+1)};
+  return {answer,items,loading,error,hasMore,retry:()=>load(!next.current),loadMore:()=>load(false),refresh:()=>setRevision(x=>x+1)};
 }

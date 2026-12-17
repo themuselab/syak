@@ -9,7 +9,17 @@
       observer.unobserve(target);
       const callback = "syakSeoNoAd" + slots.indexOf(target);
       const fail = () => {
-        target.remove();
+        // Keep the row height stable even if the network rejects a late ad.
+        const aside = target.querySelector("aside");
+        if (!aside) return;
+        aside.removeAttribute("aria-label");
+        const link = document.querySelector("a.cta");
+        if (link) {
+          const fallback = link.cloneNode(true);
+          fallback.setAttribute("onclick", (fallback.getAttribute("onclick") || "").replace("cta_top", "collection_link"));
+          aside.replaceChildren(fallback);
+          aside.style.cssText = "display:grid;align-items:center;font-size:14px;line-height:1.5";
+        }
         delete window[callback];
       };
       window[callback] = fail;
