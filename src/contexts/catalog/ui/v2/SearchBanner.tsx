@@ -1,4 +1,9 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { canShowFeedAds, useAdFit } from "./adFit";
 
 function SearchAd({ onFail }: { onFail: () => void }) {
@@ -11,32 +16,30 @@ function SearchAd({ onFail }: { onFail: () => void }) {
   );
 }
 
-export function SearchBanner({ onDesign }: { onDesign: () => void }) {
-  const rail = useRef<HTMLDivElement>(null);
+export function SearchBanner() {
+  const container = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState(false);
   const [failed, setFailed] = useState(false);
+  const noAd = useCallback(() => setFailed(true), []);
   useLayoutEffect(() => {
-    const el = rail.current;
-    if (!el || !canShowFeedAds()) return;
-    const measure = () => setFits(el.clientWidth >= 320);
+    const node = container.current?.parentElement;
+    if (!node || !canShowFeedAds()) return;
+    const measure = () => {
+      const style = getComputedStyle(node);
+      const inset = window.matchMedia("(max-width:351px)").matches
+        ? 0
+        : parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      setFits(node.clientWidth - inset >= 320);
+    };
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    observer.observe(node);
     measure();
     return () => observer.disconnect();
   }, []);
-  const noAd = useCallback(() => setFailed(true), []);
   const show = fits && !failed;
   return (
-    <div ref={rail} className="search-rail" aria-label="검색 배너">
+    <div ref={container} className="search-ad-slot" hidden={!show}>
       {show && <SearchAd onFail={noAd} />}
-      <button
-        type="button"
-        className="search-art"
-        onClick={onDesign}
-        aria-label="네일 디자인 둘러보기"
-      >
-        <img src="/v2/search-banner-art.png" alt="네일 디자인 둘러보기" />
-      </button>
     </div>
   );
 }

@@ -77,7 +77,7 @@ export function PortfolioSearch({
 }) {
   return (
     <div className="v2-search-landing">
-      <SearchBanner onDesign={() => onCategory("네일")} />
+      <SearchBanner />
       {PORTFOLIO_CATEGORIES.map((category) => (
         <SearchSection
           key={category}
