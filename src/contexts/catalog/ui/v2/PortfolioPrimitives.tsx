@@ -1,3 +1,5 @@
+import { FeedGuide } from "./FeedGuide";
+import { shuffleGuides } from "./feedGuideDeck";
 import { canShowFeedAds } from "./adFit";
 import { FeedAd } from "./FeedAd";
 import { adCardHeight, feedAdLayout } from "./feedAdLayout";
@@ -112,6 +114,8 @@ export function PortfolioGrid({
   onSelect: (card: PortfolioCard) => void;
 }) {
   const grid = useRef<HTMLDivElement>(null);
+  // Keep each slot stable even when virtualization unmounts its card.
+  const [guides] = useState(shuffleGuides);
   const [layout, setLayout] = useState({
     count: 2,
     width: 0,
@@ -279,33 +283,12 @@ export function PortfolioGrid({
           {format &&
             visibleRows(ads, range, adCardHeight).map((ad) =>
               failed.has(format.unit + ":" + ad.slot) ? (
-                <div
+                <FeedGuide
                   key={"tip" + ad.slot}
-                  style={{
-                    position: "absolute",
-                    top: ad.top,
-                    left: format.left,
-                    width: format.width,
-                    height: adCardHeight,
-                    display: "grid",
-                    placeContent: "center",
-                    textAlign: "center",
-                    borderRadius: 12,
-                    background: "var(--syak-panel)",
-                    padding: 24,
-                  }}
-                >
-                  <img
-                    src="/brand/syak-symbol-pink.png"
-                    alt="샥"
-                    width="32"
-                    height="32"
-                    style={{ margin: "0 auto 12px" }}
-                  />
-                  {ad.slot % 2
-                    ? "마음에 드는 사진을 눌러 같은 샵의 다른 디자인도 확인해 보세요."
-                    : "지역을 선택하면 가까운 샵의 디자인을 모아 볼 수 있어요."}
-                </div>
+                  guide={guides[(ad.slot - 1) % guides.length]}
+                  top={ad.top}
+                  format={format}
+                />
               ) : (
                 <FeedAd
                   key={format.unit + ad.slot}
