@@ -1,0 +1,14 @@
+[Unit]
+Description=SYAK booking refresh
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/syak-slots/current/run.sh
+Nice=15
+CPUQuota=25%
+MemoryMax=100M
+TimeoutStartSec=590
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true

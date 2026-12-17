@@ -1,0 +1,8 @@
+[Unit]
+Description=SYAK booking refresh every ten minutes
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+AccuracySec=5s
+Persistent=true
+[Install]
+WantedBy=timers.target

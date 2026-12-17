@@ -40,6 +40,7 @@ const embeds = [
     color: 0x10b981,
     fields: [
       { name: '등록된 파트너샵', value: n(p.partnerShops)+'곳', inline: true },
+      { name: '사진 보유 매장 중 오늘 남은 빈자리', value: m.catalog.coverage ? n(m.catalog.coverage.available)+'곳 / '+n(m.catalog.coverage.photos)+'곳 (사장님 공개 또는 24시간 이내 수집)' : '집계 확인 필요', inline:false },
       { name: '전체 매장', value: n(m.catalog.shops)+'곳', inline: true },
     ],
     footer: { text: stamp },

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   collect:
     # Must be enabled explicitly after deployment and smoke verification.
-    if: github.event_name == 'workflow_dispatch' || vars.PARTNER_BOOKING_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' || (vars.PARTNER_BOOKING_ENABLED == 'true' && vars.AWS_SLOT_WORKER != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

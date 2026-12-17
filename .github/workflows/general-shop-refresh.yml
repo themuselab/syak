@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   refresh:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '9,39 * * * *' || vars.AWS_SLOT_WORKER != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 13
     steps:

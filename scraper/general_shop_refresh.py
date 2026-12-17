@@ -119,7 +119,8 @@ def due_targets(kind, limit=64, nationwide=False):
             lanes[int(row['lane'])].append(row)
     def age(row):
         return row['attempted'] or '', str(row['id'])
-    preferred, fair = [deque(sorted(rows, key=age)) for rows in lanes]
+    # The national API already interleaves photo and non-photo shops.
+    preferred, fair = [deque(rows if nationwide and kind=='slots' else sorted(rows, key=age)) for rows in lanes]
     if preferred and fair and age(fair[0]) < age(preferred[0]):
         preferred, fair = fair, preferred
     ordered = []
