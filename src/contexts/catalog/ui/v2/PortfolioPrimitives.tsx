@@ -1,3 +1,4 @@
+import { canShowFeedAds } from "./adFit";
 import { FeedAd } from "./FeedAd";
 import { adCardHeight, feedAdLayout } from "./feedAdLayout";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -81,14 +82,6 @@ export function PortfolioTile({
     </button>
   );
 }
-function canShowFeedAds() {
-  return (
-    import.meta.env.VITE_TARGET === "vercel" &&
-    ["www.themuselab.kr", "themuselab.kr"].includes(location.hostname) &&
-    !("ReactNativeWebView" in window)
-  );
-}
-
 export function PortfolioGrid({
   feedAds = false,
   items,

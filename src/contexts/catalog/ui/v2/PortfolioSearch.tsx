@@ -1,4 +1,5 @@
-import { PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
+import { SearchBanner } from "./SearchBanner";
+import { PORTFOLIO_CATEGORIES } from "../../domain/portfolio";
 import type { PortfolioCard, PortfolioFilters } from "../../domain/portfolio";
 import { portfolioImageUrl, usePortfolioFeed } from "../hooks/usePortfolioFeed";
 import { LoadMore } from "./PortfolioPrimitives";
@@ -76,16 +77,7 @@ export function PortfolioSearch({
 }) {
   return (
     <div className="v2-search-landing">
-      <button
-        className="v2-search-banner"
-        onClick={() => onCategory("네일")}
-        aria-label="네일 디자인 둘러보기"
-      >
-        <img
-          src="/v2/search-banner-art.png"
-          alt="WE'RE OPEN! 네일 디자인 둘러보기"
-        />
-      </button>
+      <SearchBanner onDesign={() => onCategory("네일")} />
       {PORTFOLIO_CATEGORIES.map((category) => (
         <SearchSection
           key={category}
