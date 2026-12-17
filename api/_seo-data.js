@@ -38,6 +38,22 @@ export function modifiedAt(entry) {
   return new Date(Math.max(Date.parse(EDITED_AT), Date.parse(entry?.updatedAt || raw.updatedAt || '') || 0)).toISOString();
 }
 export function regionEntries(cat) { return Object.entries(categories[cat]?.data || {}); }
+// Share a deterministic list between the HTML build, sitemap and regional links.
+export const shopsById=new Map();
+const listedAddresses=new Set();
+for(const [cat,c] of Object.entries(categories)){
+  for(const [region,entry] of Object.entries(c.data)){
+    for(const shop of entry.shops){
+      const id=String(shop.id);
+      if(!/^\d{5,15}$/.test(id)||!shop.name?.trim()||!shop.road?.trim()||
+         !/^https:\/\/[^/]+\.pstatic\.net\//.test(shop.ph)||shopsById.has(id))continue;
+      const identity=JSON.stringify([shop.name,shop.road]);
+      if(listedAddresses.has(identity))continue;
+      listedAddresses.add(identity);
+      shopsById.set(id,{shop,cat,region,entry,url:`${SITE}/shop/${id}.html`});
+    }
+  }
+}
 export function pages() {
   const result = [{url:`${SITE}/`, modified:EDITED_AT}, {url:`${SITE}/about-data.html`, modified:EDITED_AT}];
   for (const cat of Object.keys(categories)) {
@@ -45,5 +61,6 @@ export function pages() {
     result.push({url:`${SITE}/${cat}/`,modified:entries.map(([,e])=>modifiedAt(e)).sort().at(-1)});
     for(const [region,entry] of entries) result.push({url:`${SITE}/${cat}/${slugFor(region)}/`,modified:modifiedAt(entry)});
   }
+  for(const {url,entry} of shopsById.values())result.push({url,modified:modifiedAt(entry)});
   return result;
 }

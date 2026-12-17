@@ -33,6 +33,9 @@ const ShopDetail = lazy(() =>
   import("../ShopDetailSheet").then((m) => ({ default: m.ShopDetailSheet })),
 );
 const categories = PORTFOLIO_CATEGORIES;
+function linkedShop(){
+  return new URLSearchParams(location.search).get('shop') || location.pathname.match(/^\/shop\/(\d+)\.html$/)?.[1];
+}
 const defaultFilters: PortfolioFilters = {
   category: "",
   region: "",
@@ -157,8 +160,9 @@ export default function PortfolioExperience() {
   const access=useDetailAccess();
   const [filters, setFilters] = useState<PortfolioFilters>(() => {
     const params = new URLSearchParams(typeof location==='undefined'?'':location.search);
-    const cat=params.get('cat')||'';
-    return {...defaultFilters,region:params.get('gu')??readPortfolioRegion()??'',category:categories.some(x=>x===cat)?cat:''};
+    const data=typeof document==='undefined'?{}:document.documentElement.dataset;
+    const cat=params.get('cat')||data.category||'';
+    return {...defaultFilters,region:params.get('gu')??data.region??readPortfolioRegion()??'',category:categories.some(x=>x===cat)?cat:''};
   });
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
@@ -172,7 +176,7 @@ export default function PortfolioExperience() {
   useEffect(()=>{
     if(entryHandled.current)return;
     entryHandled.current=true;
-    const params=new URLSearchParams(location.search);const shop=params.get('shop');const photoId=params.get('photo');
+    const params=new URLSearchParams(location.search);const shop=linkedShop();const photoId=params.get('photo');
     if(shop) setShopId(shop);
     else if(photoId) void memberRequest<PortfolioCard>(`/portfolios/${encodeURIComponent(photoId)}`).then(setPhoto).catch(()=>{});
   },[]);
@@ -238,6 +242,10 @@ export default function PortfolioExperience() {
     history.pushState({}, "", url);
   }
   function closeShop() {
+    if(location.pathname.startsWith('/shop/')){
+      location.replace('/');
+      return;
+    }
     setShopId(null);
     const url = new URL(location.href);
     url.searchParams.delete("shop");
@@ -245,7 +253,7 @@ export default function PortfolioExperience() {
   }
   useEffect(() => {
     const onPop = () => {
-      const id=new URLSearchParams(location.search).get("shop");
+      const id=linkedShop()??null;
       setShopId(id);
       setPhoto(null);
     };

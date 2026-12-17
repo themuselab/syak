@@ -1,16 +1,99 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "VITE_TARGET=vercel vite build",
+  "buildCommand": "VITE_TARGET=vercel vite build && node scripts/build-shop-pages.mjs",
   "outputDirectory": "dist",
   "framework": "vite",
   "installCommand": "npm install",
   "rewrites": [
-    { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/rss.xml", "destination": "/api/rss" },
-    { "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/:gu", "destination": "/api/seo?cat=:cat&gu=:gu" },
-    { "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/:gu/", "destination": "/api/seo?cat=:cat&gu=:gu" },
-    { "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)", "destination": "/api/seo?cat=:cat" },
-    { "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/", "destination": "/api/seo?cat=:cat" }
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/rss"
+    },
+    {
+      "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/:gu",
+      "destination": "/api/seo?cat=:cat&gu=:gu"
+    },
+    {
+      "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/:gu/",
+      "destination": "/api/seo?cat=:cat&gu=:gu"
+    },
+    {
+      "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)",
+      "destination": "/api/seo?cat=:cat"
+    },
+    {
+      "source": "/:cat(nail|hair|waxing|eyelash|pmu|massage|skincare|tanning)/",
+      "destination": "/api/seo?cat=:cat"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "shop"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "gu"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "cat"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "photo"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    }
   ]
 }

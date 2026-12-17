@@ -4,7 +4,7 @@
 //  - 자동 리다이렉트 없음(콘텐츠 우선). CTA로 앱 진입(유입 퍼널).
 //  - GA4(gtag) + seo_landing/seo_cta_click 이벤트. AI 답변엔진(GEO) 인용 구조.
 // 데이터: api/regions.json (scraper/seo_generate.py 가 RDS에서 생성).
-import { categories as CATS, SITE, jsonLd, observedAt, modifiedAt } from "./_seo-data.js";
+import { categories as CATS, shopsById, SITE, jsonLd, observedAt, modifiedAt } from "./_seo-data.js";
 import { slugFor } from "./_romanize.js";
 import { CATEGORIES } from "./_categories.js";
 
@@ -27,6 +27,8 @@ const won = (p) => (Number.isFinite(Number(p)) && Number(p) > 0 ? `${Number(p).t
 // 앱(지역 필터) 딥링크. 같은 도메인이라 utm 미부착(GA4 세션 왜곡 방지) →
 // 퍼널은 이벤트 seo_landing/seo_cta_click + landing_page 차원으로.
 function deepLink(linkGu, cat, gu, shopId) {
+  const detail=shopsById.get(String(shopId));
+  if(detail)return detail.url;
   const q = new URLSearchParams({ gu: linkGu, cat: CATEGORIES[cat].ko, from: `seo-${cat}-${slugOf(gu)}` });
   if (shopId != null && /^\d{5,}$/.test(String(shopId))) q.set("shop", String(shopId));
   return `${SITE}/?${q}`;
@@ -97,12 +99,12 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   // 사진 캐러셀 — 실제 매장 사진(앞쪽 최대 8곳). 이미지 alt에 "지역 업종 상호"를 넣어 이미지 검색·
   // 네이버 대표 이미지 선정에 쓰이게 한다. CSS scroll-snap만 사용(스크립트 없음), 첫 2장 외 lazy.
   const withPhoto = shops.filter((s) => s.ph);
-  const ogImage = withPhoto.length ? withPhoto[0].ph : `${SITE}/og.png`;
+  const ogImage = withPhoto.length ? withPhoto[0].ph : `${SITE}/og-syak-v2.png`;
   const carousel = withPhoto.length >= 3
     ? `<h2>${esc(gu)} ${esc(place)} 사진으로 둘러보기</h2>` +
       `<ul class="car" aria-label="${esc(gu)} ${esc(place)} 매장 사진">` +
       withPhoto.map((s, i) =>
-        `<li><a href="${deepLink(lg, cat, gu, s.id)}" rel="nofollow" ` +
+        `<li><a href="${deepLink(lg, cat, gu, s.id)}" ${shopsById.has(String(s.id))?'':'rel="nofollow"'} ` +
           `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${jsonLd(gu)},placement:'carousel'})`)}">` +
           `<img src="${esc(s.ph)}" alt="${esc(`${gu} ${place} ${s.name}`)}" width="150" height="150"` +
           `${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/fallback.png'">` +
@@ -124,7 +126,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     const menuLine = s.m ? `<div class="mn">${esc(s.m.n)} ${esc(won(s.m.p))}~</div>` : "";
     const roadLine = s.road ? `<div class="rd">📍 ${esc(s.road)}</div>` : "";
     cards.push(
-      `<li class="card"><a href="${deepLink(lg, cat, gu, s.id)}" rel="nofollow" ` +
+      `<li class="card"><a href="${deepLink(lg, cat, gu, s.id)}" ${shopsById.has(String(s.id))?'':'rel="nofollow"'} ` +
         `onclick="${esc(`window.syakTrack('event','seo_cta_click',{category:'${cat}',region:${jsonLd(gu)},placement:'card'})`)}">` +
         `<div class="nm">${esc(s.name)}</div>` +
         `<div class="meta">${s.tier ? esc(s.tier) + " · " : ""}${pmu && s.m ? "시술 메뉴" : esc(price)}${rv}</div>` +
@@ -372,9 +374,9 @@ function renderHub(cat, catData, nowIso) {
 <meta name="theme-color" content="#ec4899">
 <meta property="og:type" content="website"><meta property="og:site_name" content="샥"><meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og.png">
+<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-syak-v2.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${SITE}/og.png">
+<meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${SITE}/og-syak-v2.png">
 ${APP_BANNER_META}
 ${gaSnippet}
 <script type="application/ld+json">${jsonLd(pageLd)}</script>

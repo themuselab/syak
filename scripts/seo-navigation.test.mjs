@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { shopsById } from '../api/_seo-data.js';
 import handler from '../api/seo.js';
 import { slugFor } from '../api/_romanize.js';
 
@@ -21,12 +22,21 @@ test('every SEO shop card and photo opens its own detail; region CTA stays a reg
       assert.equal(html.includes('/seo-adfit.js'), cards.length >= 8);
       cards.forEach((match, i) => {
         const url = new URL(match[1]);
-        assert.equal(url.searchParams.get('shop'), String(entry.shops[i].id));
-        assert.equal(url.searchParams.get('gu'), entry.linkGu || gu);
+        const id=String(entry.shops[i].id);
+        if(shopsById.has(id)){
+          assert.equal(url.href,'https://www.themuselab.kr/shop/'+id+'.html');
+        }else{
+          assert.equal(url.searchParams.get('shop'),id);
+          assert.equal(url.searchParams.get('gu'),entry.linkGu||gu);
+        }
         checked++;
       });
       const carousel = html.match(/<ul class="car"[\s\S]*?<\/ul>/)?.[0] || '';
-      for (const match of carousel.matchAll(/<a href="([^"]+)"/g)) assert.ok(new URL(match[1]).searchParams.get('shop'));
+      for (const match of carousel.matchAll(/<a href="([^"]+)"/g)) {
+        const url=new URL(match[1]);
+        const id=url.pathname.match(/^\/shop\/(\d+)\.html$/)?.[1] || url.searchParams.get('shop');
+        assert.ok(entry.shops.some(s=>String(s.id)===id));
+      }
       // Inline tracking must survive HTML attribute quoting (regions include Korean names).
       for (const match of html.matchAll(/onclick="([^"]*)"/g)) {
         const code = match[1].replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
