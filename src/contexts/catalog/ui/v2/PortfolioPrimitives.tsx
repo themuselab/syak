@@ -270,11 +270,14 @@ export function LoadMore({
   const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!target.current || !hasMore || loading || error) return;
+    let root=target.current.parentElement;
+    while(root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY))root=root.parentElement;
+    const ahead=Math.min(1800,Math.max(700,(root?.clientHeight||innerHeight)*1.6));
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) onMore();
       },
-      { rootMargin: "1000px" },
+      { root, rootMargin: `0px 0px ${ahead}px 0px` },
     );
     observer.observe(target.current);
     return () => observer.disconnect();

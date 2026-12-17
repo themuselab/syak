@@ -155,17 +155,15 @@ function PhotoDetail({
 
 export default function PortfolioExperience() {
   const access=useDetailAccess();
-  const [filters, setFilters] = useState<PortfolioFilters>(defaultFilters);
+  const [filters, setFilters] = useState<PortfolioFilters>(() => {
+    const params = new URLSearchParams(typeof location==='undefined'?'':location.search);
+    const cat=params.get('cat')||'';
+    return {...defaultFilters,region:params.get('gu')??readPortfolioRegion()??'',category:categories.some(x=>x===cat)?cat:''};
+  });
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
   const [regionOpen, setRegionOpen] = useState(false);
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const region = params.get('gu');
-    const category = params.get('cat');
-    const saved = readPortfolioRegion();
-    setFilters((f) => ({ ...f, region: region ?? saved ?? '', category: category && ['네일','헤어','왁싱','속눈썹','반영구','마사지','피부','태닝'].includes(category) ? category : f.category }));
-  }, []);
+
   const [sortOpen, setSortOpen] = useState(false);
   const [photo, setPhoto] = useState<PortfolioCard | null>(null);
   usePortfolioAnalytics(trackPortfolio, { ...filters, tab, photo });

@@ -37,12 +37,22 @@ export function usePortfolioFeed(filters: PortfolioFilters) {
     }
     if(!reset&&next.current)query.set('cursor',next.current);
     try{
-      const response=await fetch(`${portfolioApiBase}/portfolios?${query}`,{credentials:'include',signal:controller.signal});
-      if(!response.ok)throw new Error('사진을 불러오지 못했어요. 다시 시도해 주세요.');
-      const page=await response.json() as PortfolioPage & {answer?:string};
+      const url=`${portfolioApiBase}/portfolios?${query}`;
+      type Page=PortfolioPage & {answer?:string};
+      const boot=window as Window & {__syakFeed?:{url:string;page:Promise<Page|null>}};
+      const early=reset&&boot.__syakFeed?.url===url?boot.__syakFeed:undefined;
+      let page=early?await early.page:null;
+      if(controller.signal.aborted)return;
+      if(early)delete boot.__syakFeed;
+      if(!page){
+        const response=await fetch(url,{credentials:'include',signal:controller.signal});
+        if(!response.ok)throw new Error('사진을 불러오지 못했어요. 다시 시도해 주세요.');
+        page=await response.json() as Page;
+      }
+      const incoming=page.items;
       if(generation.current!==ownGeneration||controller.signal.aborted)return;
       if(reset)setAnswer(page.answer||'');
-      setItems(previous=>{const merged=reset?[]:previous;const seen=new Set(merged.map(x=>x.id));return [...merged,...page.items.filter(x=>{if(seen.has(x.id))return false;seen.add(x.id);return true;})];});
+      setItems(previous=>{const merged=reset?[]:previous;const seen=new Set(merged.map(x=>x.id));return [...merged,...incoming.filter(x=>{if(seen.has(x.id))return false;seen.add(x.id);return true;})];});
       next.current=page.nextCursor;setHasMore(Boolean(page.nextCursor));
     }catch(e){if((!controller.signal.aborted||timedOut)&&generation.current===ownGeneration)setError(timedOut?'사진을 불러오는 데 시간이 걸리고 있어요. 다시 시도해 주세요.':e instanceof Error?e.message:'다시 시도해 주세요.');}
     finally{clearTimeout(timeout);if(generation.current===ownGeneration&&request.current===controller){busy.current=false;setLoading(false);}}
