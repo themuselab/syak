@@ -26,3 +26,17 @@ test('10만원 이상 applies a lower bound without an artificial upper price ce
   assert.equal(matchesFilter({ ...shop, minPrice: 250000 }, { priceMin: 100000 }), true);
   assert.equal(matchesFilter(shop, { priceMin: 100000 }), false);
 });
+
+test('month-limited promotions follow Korean time and preserve ranges', () => {
+  const code=fs.readFileSync(path.join(__dirname,'../src/contexts/catalog/domain/promotion.ts'),'utf8');
+  const methods={};
+  vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:methods});
+  const at=Date.parse('2026-11-30T15:00:00Z');
+  const past='[11월 이벤트] 자석젤';
+  assert.equal(methods.currentPromotion(past,at-1),past);
+  assert.equal(methods.currentPromotion(past,at),null);
+  assert.equal(methods.currentPromotion('2025년 12월 할인',at),null);
+  assert.equal(methods.currentPromotion('12월 특가',at),'12월 특가');
+  assert.equal(methods.currentPromotion('11월~12월 할인',at),'11월~12월 할인');
+  assert.equal(methods.currentPromotion('첫 방문 할인',at),'첫 방문 할인');
+});

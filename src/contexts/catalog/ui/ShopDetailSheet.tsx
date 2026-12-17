@@ -2,6 +2,7 @@ import { createContext, useContext, type ComponentProps } from 'react';
 import { useDetailAccess } from '../../../shared/auth/useDetailAccess';
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useShopAvailability } from "./hooks/useShopAvailability";
 import { useShopDetail } from "./hooks/useShopDetail";
 import { feedImage, onImgError } from "../../../shared/ui/image";
 import { usecases } from "../../../app/composition-root";
@@ -48,7 +49,7 @@ function ReservationLink({ browse, ...link }: ComponentProps<'a'> & { browse?: b
 
 export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
   const access = useDetailAccess(false);
-  const { detail, loading } = useShopDetail(shopId);
+  const { detail, loading, retry } = useShopDetail(shopId);
   const [active, setActive] = useState<Tab>("home");
   const [showAllMenus, setShowAllMenus] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
@@ -78,11 +79,13 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
   }, [shopId]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (access.loginView) access.dismiss();
+      else if (!document.querySelector('.consumer-auth-overlay')) onClose();
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [onClose]);
+  }, [onClose, access.loginView, access.dismiss]);
   function jump(tab: Tab) {
     setActive(tab);
     scroll.current?.scrollTo({
@@ -160,7 +163,8 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
         {!loading && !detail && (
           <div className="detail-empty">
             샵 정보를 불러올 수 없어요.
-            <button onClick={onClose}>지도로 돌아가기</button>
+            <button type="button" onClick={retry}>다시 시도</button>
+            <button type="button" onClick={onClose}>뒤로 가기</button>
           </div>
         )}
         {detail && (
@@ -520,55 +524,9 @@ function Availability({
   onReserveClick: Props["onReserveClick"];
 }) {
   const [day, setDay] = useState(0);
-  const [days] = useState(() =>
-    Array.from({ length: 3 }, (_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() + i);
-      return {
-        date:
-          d.getFullYear() +
-          "-" +
-          String(d.getMonth() + 1).padStart(2, "0") +
-          "-" +
-          String(d.getDate()).padStart(2, "0"),
-        label: ["오늘", "내일", "모레"][i],
-        weekday: ["일", "월", "화", "수", "목", "금", "토"][d.getDay()],
-      };
-    }),
-  );
-  const [slots, setSlots] = useState<(string[] | null)[]>([null, null, null]);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    Promise.all(
-      days.map((d) => usecases.reservation.getShopSlots(detail.id, d.date)),
-    )
-      .then((rows) => {
-        const now = new Date();
-        const cut =
-          String(now.getHours()).padStart(2, "0") +
-          ":" +
-          String(now.getMinutes()).padStart(2, "0");
-        if (alive)
-          setSlots(
-            rows.map((r, i) =>
-              [
-                ...new Set(
-                  r
-                    .map((t) => t.slice(0, 5))
-                    .filter((t) => i !== 0 || t >= cut),
-                ),
-              ].sort(),
-            ),
-          );
-      })
-      .catch(() => {
-        if (alive) setFailed(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [detail.id, days]);
+  const { days, slots, loading, failed, retry } = useShopAvailability(detail.id);
+  const today=days[0].date;
+  useEffect(()=>setDay(0),[today]);
   const naver = detail.reservationRoutes.find(
     (r) => r.type === "naver" && r.value,
   );
@@ -598,8 +556,8 @@ function Availability({
         ))}
       </div>
       {failed ? (
-        <p className="availability-empty">예약 시간을 불러오지 못했어요.</p>
-      ) : times === null ? (
+        <p className="availability-empty">예약 시간을 불러오지 못했어요. <button type="button" onClick={retry}>다시 시도</button></p>
+      ) : loading ? (
         <p className="availability-empty">예약 시간 확인 중…</p>
       ) : !times.length ? (
         <p className="availability-empty">현재 확인된 빈자리가 없어요</p>

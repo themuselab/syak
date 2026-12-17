@@ -239,11 +239,19 @@ export default function PortfolioExperience() {
     setShopId(id);
     const url = new URL(location.href);
     url.searchParams.set("shop", id);
-    history.pushState({}, "", url);
+    history.pushState({fromFeed:true}, "", url);
   }
   function closeShop() {
+    const ref=document.referrer ? new URL(document.referrer) : null;
+    const fromRegion=ref?.origin===location.origin && /^\/(hair|nail|pmu)\/[a-z0-9-]+\/?$/.test(ref.pathname);
+    if(fromRegion && history.length>1 && !history.state?.fromFeed){
+      history.back();
+      return;
+    }
     if(location.pathname.startsWith('/shop/')){
-      location.replace('/');
+      const {region,category}=document.documentElement.dataset;
+      const home=region&&category?'/?'+new URLSearchParams({gu:region,cat:category}):'/';
+      location.replace(fromRegion && ref ? ref.href : home);
       return;
     }
     setShopId(null);
@@ -522,6 +530,7 @@ export default function PortfolioExperience() {
           }
         >
           <ShopDetail
+            key={shopId}
             shopId={shopId}
             onClose={closeShop}
             onReserveClick={(id, route, meta) =>

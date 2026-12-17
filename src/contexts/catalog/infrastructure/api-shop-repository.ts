@@ -1,3 +1,4 @@
+import { currentPromotion } from '../domain/promotion';
 // Catalog 어댑터 — 백엔드 API(RDS)에서 카탈로그 조회.
 // (예전 Supabase 직접 호출 → api-shop-repository로 이전. 매핑은 동일, 원천만 RDS)
 import type { ShopRepository, Bounds } from "../ports/shop-repository";
@@ -18,11 +19,11 @@ function toSummary(r: any): ShopSummary {
     priceTier: r.price_tier,
     minPrice: r.min_price,
     firstVisitDeal: r.first_visit_deal,
-    hasEvent: !!r.event_desc,
-    eventDesc: r.event_desc ?? null,
-    eventPrice: r.event_price ?? null,
+    hasEvent: !!currentPromotion(r.event_desc),
+    eventDesc: currentPromotion(r.event_desc),
+    eventPrice: currentPromotion(r.event_desc) ? r.event_price ?? null : null,
     isPartner: !!r.is_partner,
-    pilotCoupon: r.pilot_coupon ?? null,
+    pilotCoupon: currentPromotion(r.pilot_coupon),
     todayOpen: !!r.today_open,
     reservable: r.reservable,
     services: r.services ?? [],
@@ -49,7 +50,7 @@ async function enrichFeed(rows: ShopSummary[], query: string): Promise<ShopSumma
 }
 
 export class ApiShopRepository implements ShopRepository {
-  private detailCache = new Map<string, ShopDetail | null>();
+  private detailCache = new Map<string, {value:ShopDetail;expires:number}>();
 
   async inBounds(b: Bounds, limit = 600): Promise<ShopSummary[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -67,8 +68,8 @@ export class ApiShopRepository implements ShopRepository {
       category: r.category,
       gu: r.gu,
       coord: { lat: r.lat, lng: r.lng },
-      hasEvent: !!r.event_desc,
-      eventPrice: r.event_price ?? null,
+      hasEvent: !!currentPromotion(r.event_desc),
+      eventPrice: currentPromotion(r.event_desc) ? r.event_price ?? null : null,
       isPartner: !!r.is_partner,
       todayOpen: !!r.today_open,
     }));
@@ -101,7 +102,9 @@ export class ApiShopRepository implements ShopRepository {
   }
 
   async byId(id: string): Promise<ShopDetail | null> {
-    if (this.detailCache.has(id)) return this.detailCache.get(id)!;
+    const cached=this.detailCache.get(id);
+    if(cached && cached.expires>Date.now())return cached.value;
+    this.detailCache.delete(id);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows = await apiGet<any[]>(`web/shops/${encodeURIComponent(id)}/detail`);
     let detail: ShopDetail | null = null;
@@ -114,18 +117,22 @@ export class ApiShopRepository implements ShopRepository {
       }
       detail = {
         ...(row.detail as ShopDetail),
+        id,
         reservationRoutes: routes,
         services: row.services ?? row.detail.services ?? [],
-        hasEvent: !!row.event_desc,
-        eventDesc: row.event_desc ?? null,
-        eventPrice: row.event_price ?? null,
+        hasEvent: !!currentPromotion(row.event_desc),
+        eventDesc: currentPromotion(row.event_desc),
+        eventPrice: currentPromotion(row.event_desc) ? row.event_price ?? null : null,
         isPartner: !!row.is_partner,
-        pilotCoupon: row.pilot_coupon ?? null,
+        pilotCoupon: currentPromotion(row.pilot_coupon),
         pilotHours: row.pilot_hours ?? null,
         todayOpen: !!row.today_open,
       };
     }
-    this.detailCache.set(id, detail);
+    if(detail){
+      if(this.detailCache.size>=24)this.detailCache.delete(this.detailCache.keys().next().value!);
+      this.detailCache.set(id,{value:detail,expires:Date.now()+60000});
+    }
     return detail;
   }
 }

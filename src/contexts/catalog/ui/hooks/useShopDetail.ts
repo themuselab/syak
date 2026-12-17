@@ -4,11 +4,13 @@ import type { ShopDetail } from "../../domain/shop";
 
 export function useShopDetail(id: string | null) {
   const [detail, setDetail] = useState<ShopDetail | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(id));
+  const [attempt,setAttempt]=useState(0);
 
   useEffect(() => {
+    setDetail(null);
     if (!id) {
-      setDetail(null);
+      setLoading(false);
       return;
     }
     let alive = true;
@@ -16,11 +18,12 @@ export function useShopDetail(id: string | null) {
     usecases.catalog
       .getShopDetail(id)
       .then((d) => alive && setDetail(d))
+      .catch(() => { if(alive)setDetail(null); })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id,attempt]);
 
-  return { detail, loading };
+  return { detail, loading, retry:()=>setAttempt(n=>n+1) };
 }
