@@ -229,7 +229,7 @@ export default function PortfolioExperience() {
   }, [draft]);
   function selectPhoto(card: PortfolioCard) {
     trackPortfolio('card_click', { ...photoProperties(card), section: '사진 카드 선택' });
-    rememberPortfolioCategory(card.category);
+    rememberPortfolioCategory(card.category, card.shopId);
     setPhoto(card);
   }
   function selectShop(id: string) {
@@ -282,7 +282,7 @@ export default function PortfolioExperience() {
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="샵, 시술, 지역 검색"
+              placeholder="강남 네일 5만원 이하 찾아줘"
               aria-label="샵, 시술, 지역 검색"
             />
             {draft && (
@@ -298,6 +298,11 @@ export default function PortfolioExperience() {
         )}
         {(tab === "home" || tab === "search") &&
           (searchLanding ? (
+            <>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 16px'}}>
+              {['추천해줘','네일 5만원 이하 찾아줘','오늘 빈자리 보여줘'].map(label =>
+                <button key={label} type="button" className="v2-chip" onClick={()=>{setFilters(f=>({...f,collection:'all',sort:'recommend'}));setDraft(label)}}>{label}</button>)}
+            </div>
             <PortfolioSearch
               region={filters.region}
               onSelect={selectPhoto}
@@ -305,6 +310,7 @@ export default function PortfolioExperience() {
                 setFilters((f) => ({ ...f, category, collection: "all" }))
               }
             />
+            </>
           ) : (
             <>
               <div className="v2-filters">
@@ -387,6 +393,12 @@ export default function PortfolioExperience() {
                   ))}
                 </div>
               )}
+              {tab === "search" && feed.answer && !feed.error && (
+                <div role="status" style={{margin:'8px 16px 14px',padding:14,borderRadius:16,background:'rgba(255,255,255,.07)',fontSize:14,lineHeight:1.6}}>
+                  {feed.answer}
+                  {feed.items.length>0 && <div className="v2-muted">가격은 시작가 기준이며 수집한 빈자리는 네이버에서 다시 확인해 주세요.</div>}
+                </div>
+              )}
               {feed.loading && !feed.items.length ? (
                 <div
                   className="v2-grid v2-skeleton"
@@ -402,7 +414,7 @@ export default function PortfolioExperience() {
               {!feed.loading && !feed.error && !feed.items.length && (
                 <div className="v2-empty">
                   <p>{filters.collection === "vacancy" ? "사장님이 공개한 빈자리를 여기서 만나보세요" : filters.collection === "deal" ? "사장님이 준비한 핫딜을 여기서 만나보세요" : "아직 등록된 디자인이 없어요."}</p>
-                  {(filters.collection === "vacancy" || filters.collection === "deal") && <p className="v2-muted">지금은 준비 중이에요. 조금만 기다려 주세요!</p>}
+                  {(filters.collection === "vacancy" || filters.collection === "deal") && <p className="v2-muted">지금은 사장님이 공개한 일정이 없어요.</p>}
                   <button
                     onClick={() => {
                       setFilters(defaultFilters);

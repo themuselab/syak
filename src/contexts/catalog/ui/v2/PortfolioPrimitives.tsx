@@ -77,7 +77,7 @@ export function PortfolioTile({
             {card.shopMinPrice.toLocaleString("ko-KR")}원부터
           </strong>
         )}
-        <span className="v2-caption">{card.shopName}</span>
+        <span className="v2-caption">{card.matchTime && '수집 '+card.matchTime+' · '}{card.shopName}</span>
       </span>
     </button>
   );
