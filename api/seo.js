@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import tokens from './_search-theme.js';
 // 카테고리×지역 SEO/GEO 랜딩 — 단일 서버리스 함수 (nail/hair/pmu).
 // 요청(/{cat}/{slug})마다 regions.json의 해당 카테고리·지역 데이터로 완성 HTML 렌더.
 //  - URL 영문 슬러그(/nail/gangnam/), canonical=영문. 기존 한글 URL은 301→영문.
@@ -58,10 +58,10 @@ function appBlock(cat, region, slug, placement) {
 // 안드로이드면 앱 블록 숨김(스크립트 꺼져 있으면 그냥 보임 — 무해)
 const APP_HIDE_ANDROID = `<script>if(/Android/i.test(navigator.userAgent))document.querySelectorAll('[data-app]').forEach(function(e){e.style.display='none'})</script>`;
 const APP_BANNER_META = `<meta name="apple-itunes-app" content="app-id=${IOS_APP_ID}">`;
-const tokens = readFileSync(new URL('../src/shared/consumer/tokens.css', import.meta.url), 'utf8');
+
 const theme = `<meta name="theme-color" content="${tokens.match(/--syak-bg:\s*(#[a-f0-9]+)/i)?.[1] || 'black'}">
 <style>${tokens}
-${readFileSync(new URL('../src/shared/consumer/search-pages.css', import.meta.url), 'utf8')}</style>`;
+</style>`;
 
 function searchHeader(trail) {
   return `<header><nav aria-label="현재 위치"><a href="/" class="brand"><img src="/brand/syak-symbol-pink.png" width="28" height="28" alt="">샥</a> › ${trail}</nav></header>`;
