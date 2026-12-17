@@ -1,3 +1,4 @@
+import { ServiceFooter } from './ServiceFooter';
 import { consumerProviders, type ConsumerProvider } from './authNavigation';
 import './consumer.css';
 type Props={splash?:boolean;apple:boolean;busy?:boolean;error?:string;onProvider?:(p:ConsumerProvider)=>void;onBrowse?:()=>void;onClose?:()=>void};
@@ -16,6 +17,7 @@ export function ConsumerAuthView({splash=false,apple,busy,error,onProvider,onBro
         </button>)}
         {error&&<p role="alert" className="consumer-auth-error">{error}</p>}
         <button className="consumer-browse" onClick={onBrowse} disabled={busy}>비회원으로 둘러보기</button>
+        <ServiceFooter compact />
       </div>}
     </div>
   </section>;

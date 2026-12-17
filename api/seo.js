@@ -282,7 +282,7 @@ ${popHtml}
 <section class="tldr"><h2>사진 탐색부터 예약까지</h2><ol><li>지역과 분야를 선택하고 사진을 둘러보세요.</li><li>디자인 상세에서 ‘예약 가능한 빈자리 보기’를 누른 뒤 카카오 또는 네이버로 로그인하세요.</li><li>네이버 예약에서 시술·담당자·시간과 최종 금액을 확인하고 예약하세요.</li></ol><p>사진 피드와 디자인 상세는 로그인 없이 볼 수 있어요.</p></section>
 <div class="links"><b>다른 지역 ${esc(label)}</b> · <a href="/${cat}/">전국 ${esc(place)} 전체보기</a><br>${links}</div>
 <p class="src">지역 내 일부 매장을 소개하며 인기 순위와는 무관합니다. 목록 집계 시각과 매장별 갱신 시각은 다를 수 있어요. 출처: 네이버 플레이스 등 매장 공개 정보를 샥이 목록으로 집계했습니다. 가격은 조건·옵션에 따라 달라질 수 있습니다. 사진의 권리는 각 권리자에게 있으며 수정·삭제 요청을 받습니다. <a href="/about-data.html">데이터 출처·집계 기준</a></p>
-</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="mailto:contact@themuselab.kr">정보 수정·삭제 문의</a></footer>
+</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><strong>개인정보처리방침</strong></a> · <a href="mailto:contact@themuselab.kr">contact@themuselab.kr</a></footer>
 </div>${APP_HIDE_ANDROID}</body></html>`;
 }
 
@@ -369,7 +369,7 @@ ${categoryTabs(cat)}
 <script type="application/ld+json">${jsonLd(faq)}</script>
 ${appBlock(cat, "전국", "hub", "hub")}
 
-</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="mailto:contact@themuselab.kr">정보 수정·삭제 문의</a></footer>
+</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><strong>개인정보처리방침</strong></a> · <a href="mailto:contact@themuselab.kr">contact@themuselab.kr</a></footer>
 </div>${APP_HIDE_ANDROID}</body></html>`;
 }
 

@@ -1,0 +1,13 @@
+@import './tokens.css';
+.syak-legal {
+  margin: 24px 16px 8px;
+  border-top: 1px solid var(--syak-glass-border);
+  padding: 14px 0;
+  color: #ced4da;
+  font: 13px/1.5 var(--syak-font);
+}
+.syak-legal.is-compact { margin: 0; padding: 0; border: 0 }
+.syak-legal > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 16px }
+.syak-legal a { color: inherit; padding: 10px 0; text-decoration: none }
+.syak-legal strong { color: var(--syak-text) }
+.syak-legal a:hover, .syak-legal a:focus-visible { text-decoration: underline }

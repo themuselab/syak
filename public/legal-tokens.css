@@ -1,0 +1,21 @@
+/* Generated from shared/theme/tokens.js by scripts/sync-consumer-ui.cjs. */
+:root {
+  --syak-bg: #212529;
+  --syak-panel: #343A40;
+  --syak-input: #495057;
+  --syak-text: #F8F9FA;
+  --syak-muted: #868E96;
+  --syak-primary: #d23e6a;
+  --syak-border: #868E96;
+  --syak-radius: 8px;
+  --syak-glass: rgba(33,37,41,.84);
+  --syak-glass-panel: rgba(52,58,64,.84);
+  --syak-glass-border: rgba(255,255,255,.16);
+  --syak-glass-blur: 16px;
+  --syak-glass-floating: rgba(32,37,41,.30);
+  --syak-glass-floating-blur: 20px;
+  --syak-glass-rim: rgba(255,255,255,.28);
+  --syak-glass-selection: rgba(255,255,255,.22);
+  --syak-glass-shadow: inset 0 1px 1px rgba(255,255,255,.32), inset 0 -1px 1px rgba(255,255,255,.08), 0 6px 24px rgba(0,0,0,.12);
+  --syak-font: Pretendard,'Pretendard-Regular',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+}

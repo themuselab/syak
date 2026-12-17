@@ -5,6 +5,7 @@
   "framework": "vite",
   "installCommand": "npm install",
   "rewrites": [
+    { "source": "/terms", "destination": "/terms.html" },
     {
       "source": "/privacy",
       "destination": "/privacy.html"

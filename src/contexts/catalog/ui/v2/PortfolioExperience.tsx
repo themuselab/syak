@@ -1,3 +1,4 @@
+import { ServiceFooter } from "../../../../shared/consumer/ServiceFooter";
 import { ProgressivePhoto } from '../../../../shared/consumer/ProgressivePhoto';
 import { PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
 import { GlassNav } from '../../../../shared/consumer/GlassNav';
@@ -466,6 +467,7 @@ export default function PortfolioExperience() {
             }}
           />
         )}
+        {(tab === "my" || ((tab === "home" || tab === "search") && !feed.loading && !feed.hasMore)) && <ServiceFooter />}
       </div>
       <GlassNav active={tab}>
         <button
