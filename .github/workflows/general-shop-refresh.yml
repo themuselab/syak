@@ -3,7 +3,7 @@ run-name: nationwide-${{ inputs.kind || (github.event.schedule == '9,39 * * * *'
 
 on:
   schedule:
-    - cron: '1,11,21,31,41,51 * * * *'
+    - cron: '1,6,11,16,21,26,31,36,41,46,51,56 * * * *'
     - cron: '9,39 * * * *'
   workflow_dispatch:
     inputs:
@@ -29,7 +29,7 @@ jobs:
   refresh:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '9,39 * * * *' || vars.AWS_SLOT_WORKER != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 13
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,4 +42,4 @@ jobs:
           BATCH_LIMIT: ${{ inputs.limit }}
           RUN_SECONDS: ${{ inputs.seconds }}
           KIND: ${{ inputs.kind || (github.event.schedule == '9,39 * * * *' && 'metadata' || 'slots') }}
-        run: python scraper/general_shop_refresh.py "$KIND"
+        run: python scraper/slot_rounds.py "$KIND"
