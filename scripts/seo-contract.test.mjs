@@ -106,3 +106,17 @@ test('public site identity is consistent across discovery channels',async()=>{
     }
   }
 });
+
+test('origin robots delegates training policy to Cloudflare and allows search and retrieval',()=>{
+  const robots=readFileSync(new URL('../public/robots.txt', import.meta.url),'utf8');
+  const agents=Array.from(robots.matchAll(/^User-agent: (.+)$/gm),m=>m[1].trim().toLowerCase());
+  for(const name of ['gptbot','claudebot','claude-web','google-extended','applebot-extended','bytespider','*']){
+    assert.ok(!agents.includes(name),name);
+  }
+  for(const name of ['googlebot','yeti','oai-searchbot','chatgpt-user','claude-searchbot','claude-user']){
+    assert.ok(agents.includes(name),name);
+  }
+  assert.equal(robots.match(/^Allow: \/$/gm)?.length,1);
+  assert.doesNotMatch(robots,/^Disallow:/im);
+  assert.ok(robots.includes('Sitemap: https://www.themuselab.kr/sitemap.xml'));
+});
