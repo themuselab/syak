@@ -1,3 +1,4 @@
+import { availability } from './_availability.js';
 import { SITE_DEFINITION } from './_site.js';
 import tokens from './_search-theme.js';
 // 카테고리×지역 SEO/GEO 랜딩 — 단일 서버리스 함수 (nail/hair/pmu).
@@ -77,7 +78,7 @@ function categoryTabs(cat, region) {
   return links.length > 1 ? `<div class="tabs">${links.join("")}</div>` : "";
 }
 
-function render(cat, gu, entry, catData, nowIso, freshLabel) {
+function render(cat, gu, entry, catData, nowIso, freshLabel, sample) {
   const info = CATEGORIES[cat];
   const label = info.ko;      // 네일/헤어/…
   const place = info.place;   // 네일샵/헤어샵/…
@@ -261,6 +262,11 @@ ${searchHeader(`<a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}`)}<h1
 <p class="sub">${esc(SITE_DEFINITION)} 이 지역 ${n}곳의 매장 사진과 ${pmu ? "위치를" : "등록 가격을"} 비교해 보세요.</p>
 <p class="fresh">목록 집계 · ${esc(freshLabel)}</p>
 ${categoryTabs(cat, gu)}
+${sample?.rows.length ? `<section class="tldr" aria-label="빈자리 예시">
+<h2>${esc(gu)} ${esc(place)} · 오늘과 내일의 빈자리 예시</h2>
+<p>${esc(sample.asOf.replace('T',' '))} 한국 시간 조회 · 일부 매장의 수집 정보입니다. 예약이 마감됐거나 시술마다 시간이 다를 수 있어요.</p>
+<ul class="menus">${sample.rows.map(({shop,time})=>`<li><a href="${esc(deepLink(lg,cat,gu,shop.id))}" onclick="window.syakTrack('event','seo_cta_click',{category:'${cat}',placement:'availability'})">${esc(shop.name)}</a><time datetime="${time}+09:00">${time.slice(5).replace('T',' ')}</time></li>`).join('')}</ul>
+<p>매장 이름을 눌러 네이버 예약에서 실제 가능한 시간과 시술을 확인하세요.</p></section>` : ''}
 ${carousel}
 <div class="stats">
 <div class="stat"><b>${n}</b><span>${esc(place)}</span></div>
@@ -436,9 +442,15 @@ export default function handler(req, res) {
   const nowIso = modifiedAt(catData.data[key]);
   const observed = observedAt(catData.data[key]);
   const freshLabel = observed ? new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", dateStyle:"long", timeStyle:"short"}).format(new Date(observed)) + " (한국 시간)" : "수집 시각 미기록";
-  const html = render(cat, key, catData.data[key], catData, nowIso, freshLabel);
-  res.statusCode = 200;
-  res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=3600");
-  res.end(html);
+  function send(sample) {
+    const html = render(cat, key, catData.data[key], catData, nowIso, freshLabel, sample);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    // Avoid serving a relative date across midnight in Seoul.
+    const remaining = 86400 - ((Math.floor(Date.now()/1000) + 9*3600) % 86400);
+    res.setHeader("Cache-Control", `public, max-age=0, s-maxage=${Math.min(300, remaining)}`);
+    res.end(html);
+  }
+  if (!req.method) return send(); // Offline rendering for static audits.
+  return availability(CATEGORIES[cat].ko,key,catData.data[key]).then(send,()=>send());
 }
