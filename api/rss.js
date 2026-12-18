@@ -1,3 +1,4 @@
+import { SITE_DEFINITION } from './_site.js';
 // RSS — 네이버 서치어드바이저 "RSS 제출"용. 사이트맵과 같은 페이지(허브 + 카테고리×지역)를 RSS 2.0으로.
 // /rss.xml → rewrite → /api/rss. pubDate는 실제 데이터/콘텐츠 변경일을 사용한다.
 import { categories as CATS, SITE, modifiedAt } from './_seo-data.js';
@@ -35,8 +36,8 @@ export default function handler(_req, res) {
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<rss version="2.0"><channel>` +
-    `<title>샥 — 지금 예약 되는 동네 뷰티샵</title><link>${SITE}/</link>` +
-    `<description>지역별 네일·헤어·반영구 샵의 사진과 등록가격 비교</description>` +
+    `<title>샥(SYAK) — 동네 네일샵·미용실·반영구 매장 찾기</title><link>${SITE}/</link>` +
+    `<description>${esc(SITE_DEFINITION)}</description>` +
     `<language>ko</language><lastBuildDate>${pubDate}</lastBuildDate>\n` +
     items.join("\n") + `\n</channel></rss>\n`;
 

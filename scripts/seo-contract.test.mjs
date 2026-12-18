@@ -6,6 +6,7 @@ import rss from '../api/rss.js';
 import sitemap from '../api/sitemap.js';
 import {publicShop, categories, pages, jsonLd, modifiedAt, observedAt} from '../api/_seo-data.js';
 import {slugFor} from '../api/_romanize.js';
+const schemas=html=>Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),m=>JSON.parse(m[1]));
 function render(query, fn=handler) {const result={headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}};fn({query},result);return result;}
 test('only active categories are listed and retired URLs are gone',()=>{
   assert.deepEqual(Object.keys(categories).sort(),['hair','nail','pmu']);
@@ -49,7 +50,6 @@ test('structured data cannot close script tags; snapshot dates do not follow req
 });
 
 test('homepage and category hubs identify the site and expose accurate regional links',()=>{
-  const schemas=html=>Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),m=>JSON.parse(m[1]));
   const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const site='https://www.themuselab.kr/';
   assert.ok(home.includes('rel="canonical" href="'+site+'"'));
@@ -88,4 +88,21 @@ test('service examples exclude unrelated products, training and dated offers',()
   }
   const feed=render({},rss).body;
   for(const item of feed.split('<item>').filter(x=>x.includes('/pmu/')))assert.doesNotMatch(item,/최저 [0-9]/);
+});
+
+test('public site identity is consistent across discovery channels',async()=>{
+  const {SITE_DEFINITION}=await import('../api/_site.js');
+  for(const path of ['index.html','public/about-data.html','public/llms.txt']){
+    const source=readFileSync(new URL('../'+path,import.meta.url),'utf8');
+    assert.equal(source.split(SITE_DEFINITION).length-1,path==='index.html'?5:1);
+  }
+  assert.ok(render({},rss).body.includes(SITE_DEFINITION));
+  for(const cat of ['hair','nail','pmu']){
+    for(const query of [{cat},{cat,gu:'gangnam'}]){
+      const {body}=render(query);
+      assert.ok(body.includes(SITE_DEFINITION));
+      assert.ok(schemas(body).some(x=>x.isPartOf?.description===SITE_DEFINITION));
+      if(cat==='hair')assert.match(body,/<title>[^<]*미용실/);
+    }
+  }
 });

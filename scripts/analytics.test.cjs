@@ -143,3 +143,26 @@ test('SEO hub and geographic HTML have executable analytics bootstrap and queue 
     assert.equal(context.syakQueue[0][0], 'seo_landing');
   }
 });
+
+test('indexers skip tracking and experiment initialization, regular browsers remain eligible',async()=>{
+  const {createAnalyticsDelivery,isIndexingAgent}=load('../src/shared/platform/analytics-delivery.ts');
+  for(const token of ['meta-webindexer/1.1','Googlebot/2.1','Yeti/1.1','OAI-SearchBot/1.0','ClaudeBot/1.0']){
+    assert.equal(isIndexingAgent(`Mozilla/5.0 (compatible; ${token}; +https://example.org)`),true);
+  }
+  for(const ua of ['Mozilla/5.0 Chrome/159.0 Safari/537.36','Mozilla/5.0 (iPhone) NAVER(inapp)','Mozilla/5.0 Mobile FBAN/Messenger','']) assert.equal(isIndexingAgent(ua),false);
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  const original=global.window;
+  try {
+    Object.defineProperty(globalThis,'navigator',{value:{userAgent:'meta-webindexer/1.1'},configurable:true});
+    global.window={location:{pathname:'/shop/1.html'}};
+    let sent=0;
+    const delivery=createAnalyticsDelivery({deviceId:'d',sdkKey:'test',onEvent:()=>sent++});
+    delivery.send('shop_view',{});
+    assert.equal(sent,0);
+    assert.equal(global.window.dataLayer,undefined);
+    assert.equal(await delivery.decideNaverCta(new AbortController().signal),undefined);
+  } finally {
+    if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator;
+    global.window=original;
+  }
+});

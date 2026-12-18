@@ -2,15 +2,21 @@ export type EventProperties = Record<string, string | number | boolean>;
 type Options = { sdkKey?: string; gtmId?: string; transport?: string; deviceId?: string; getDeviceId?: () => Promise<string>; onEvent?: (name: string, properties: EventProperties) => void };
 type BrowserWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
 
+// Only skip measurement. Search engines still receive the complete page and APIs.
+export function isIndexingAgent(ua: string) {
+  return /(?:^|[\s(;])(?:meta-webindexer|meta-externalagent|meta-externalfetcher|facebookexternalhit|Googlebot(?:-\w+)?|Google-InspectionTool|AdsBot-Google|Yeti|bingbot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Bytespider|AhrefsBot|SemrushBot|Twitterbot|Slackbot|Discordbot)(?=[\s/;)]|$)/i.test(ua);
+}
+
 /** One delivery owner per destination. GTM must not resend direct GA events. */
 export function createAnalyticsDelivery(options: Options) {
+  const skip = typeof navigator !== 'undefined' && isIndexingAgent(navigator.userAgent);
   let userId: string | undefined;
   let deviceId = options.deviceId;
   let pending = 0;
   let sdk: Promise<import('@hackler/javascript-sdk').HackleClient | undefined> | undefined;
   const gtm = options.transport === 'gtm' && /^GTM-[A-Z0-9]+$/.test(options.gtmId ?? '');
   function initialize() {
-    if (typeof window === 'undefined' || !options.sdkKey) return;
+    if (skip || typeof window === 'undefined' || !options.sdkKey) return;
     sdk ??= (async () => {
       if (!deviceId && options.getDeviceId) deviceId = await options.getDeviceId();
       const { createInstance } = await import('@hackler/javascript-sdk');
@@ -27,7 +33,7 @@ export function createAnalyticsDelivery(options: Options) {
   return {
     async decideNaverCta(signal: AbortSignal) {
       const currentUserId = userId;
-      if (signal.aborted) return undefined;
+      if (skip || signal.aborted) return undefined;
       const client = await initialize();
       if (!client || !deviceId || signal.aborted) return undefined;
       const user = { deviceId, ...(currentUserId ? { userId: currentUserId } : {}) };
@@ -43,7 +49,7 @@ export function createAnalyticsDelivery(options: Options) {
     },
     setIdentity(id: string | null, anonymous?: string) { userId = id ?? undefined; if (anonymous) deviceId = anonymous; },
     send(name: string, properties: EventProperties) {
-      if (typeof window === 'undefined') return;
+      if (skip || typeof window === 'undefined') return;
       const w = window as BrowserWindow;
       const params: EventProperties = {
         ...properties, schema_version: 2,

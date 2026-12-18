@@ -3,7 +3,7 @@
 // seo_generate.py 의 CATEGORIES 와 동일하게 유지할 것.
 export const CATEGORIES = {
   nail:     { ko: "네일",   place: "네일샵" },
-  hair:     { ko: "헤어",   place: "헤어샵" },
+  hair:     { ko: "헤어",   place: "미용실" },
   pmu:      { ko: "반영구", place: "반영구" },
 };
 export const CAT_SLUGS = Object.keys(CATEGORIES);

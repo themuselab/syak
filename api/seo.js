@@ -1,3 +1,4 @@
+import { SITE_DEFINITION } from './_site.js';
 import tokens from './_search-theme.js';
 // 카테고리×지역 SEO/GEO 랜딩 — 단일 서버리스 함수 (nail/hair/pmu).
 // 요청(/{cat}/{slug})마다 regions.json의 해당 카테고리·지역 데이터로 완성 HTML 렌더.
@@ -183,8 +184,8 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     ? `샥의 ${gu} ${place} 소개 매장 ${n}곳 중 ${prices.length}곳에 가격이 등록돼 있습니다. 매장별 최저 등록가격의 중앙값은 ${mid}이며 가장 낮은 등록가격은 ${low}입니다. 동일 시술의 평균 가격이나 사진 속 디자인의 확정 견적은 아닙니다.`
     : `${gu} ${place} 소개 매장에는 비교 가능한 등록가격이 없습니다. 매장 상세와 네이버 예약에서 원하는 시술의 가격을 확인해 주세요.`;
   const faqs = [
-    [`${gu} ${place} 가격은 얼마인가요?`, priceAnswer],
-    [`${gu} ${place} 당일 예약은 어떻게 확인하나요?`, "샵 상세의 빈자리 정보를 참고하고 네이버 예약에서 시술·담당자·시간을 다시 확인하세요. 수집 시차가 있어 표시된 시간이 예약 가능 여부를 보장하지는 않습니다."],
+    [`${gu} ${place} 가격은 보통 얼마인가요?`, priceAnswer],
+    [`${gu}에서 오늘 ${place} 예약이 가능한 곳은 어떻게 찾나요?`, "목록에서 매장을 선택해 빈자리를 확인하세요. 당일 예약은 네이버 예약에서 원하는 시술·담당자·시간을 선택해 확인할 수 있습니다. 수집 시차가 있어 표시된 시간이 예약 가능 여부를 보장하지는 않습니다."],
     ["사진을 보고 같은 샵을 예약할 수 있나요?", "사진이나 매장 이름을 선택하면 해당 매장으로 연결됩니다. 네이버 예약 버튼으로 이동해 예약하세요. 버튼 클릭은 예약 완료를 뜻하지 않습니다."],
     pmu ? ["반영구 견적을 비교할 때 무엇을 확인하나요?", "원하는 부위와 시술 방식이 같은지 확인하고, 첫 시술 비용에 리터치가 포함되는지와 적용 기간을 매장에 문의하세요."] : ["사진 속 시술도 표시된 최저가격으로 받을 수 있나요?", "표시 가격은 샵 기준 최저 등록가격입니다. 사진별 시술 견적과 연결되어 있지 않으며 제거·길이·추가 옵션 등에 따라 달라질 수 있어요."],
     ["목록은 인기 순위인가요?", "수집된 매장 중 일부를 소개하는 목록으로 지역 전체 매장 수나 인기 순위가 아닙니다. 일반샵과 파트너샵이 함께 포함될 수 있어요."],
@@ -197,7 +198,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
   };
   const faqHtml = faqs.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join("");
 
-  const tldr = `<section class="tldr" aria-labelledby="quick-answer"><h2 id="quick-answer">${esc(gu)} ${esc(place)} 가격은 얼마인가요?</h2><p>${esc(priceAnswer)}</p><p><a href="/about-data.html">가격 집계 기준과 출처</a> · 최종 금액과 시간은 네이버 예약에서 확인하세요.</p></section>`;
+  const tldr = `<section class="tldr" aria-labelledby="quick-answer"><h2 id="quick-answer">${esc(gu)} ${esc(place)} 가격은 보통 얼마인가요?</h2><p>${esc(priceAnswer)}</p><p><a href="/about-data.html">가격 집계 기준과 출처</a> · 최종 금액과 시간은 네이버 예약에서 확인하세요.</p></section>`;
 
   // 같은 카테고리 다른 지역 내부링크
   const linkTargets = (entry.nearby && entry.nearby.length)
@@ -214,7 +215,7 @@ function render(cat, gu, entry, catData, nowIso, freshLabel) {
     name: title, url, inLanguage: "ko-KR", dateModified: nowIso, description: desc,
     mainEntity: { "@id": `${url}#shops` }, citation: `${SITE}/about-data.html`,
     publisher: { "@type": "Organization", "@id": `${SITE}/#organization`, name: "뮤즈랩", url: SITE, email: "contact@themuselab.kr" },
-    isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], url: `${SITE}/` },
+    isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], description: SITE_DEFINITION, url: `${SITE}/` },
   };
   const gaSnippet =
     `<script type="module" src="/assets/analytics.js"></script><script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>` +
@@ -257,7 +258,7 @@ ${theme}
 </head>
 <body><div class="wrap"><main id="main">
 ${searchHeader(`<a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}`)}<h1>${esc(gu)} ${esc(place)} ${topic}</h1>
-<p class="sub">${n}곳의 매장 사진과 ${pmu ? "위치를" : "등록 가격을"} 비교해 보세요.</p>
+<p class="sub">${esc(SITE_DEFINITION)} 이 지역 ${n}곳의 매장 사진과 ${pmu ? "위치를" : "등록 가격을"} 비교해 보세요.</p>
 <p class="fresh">목록 집계 · ${esc(freshLabel)}</p>
 ${categoryTabs(cat, gu)}
 ${carousel}
@@ -330,7 +331,7 @@ function renderHub(cat, catData, nowIso) {
       })),
     },
     name: title, url, inLanguage: "ko-KR", dateModified: nowIso, description: desc,
-    isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], url: `${SITE}/` },
+    isPartOf: { "@type": "WebSite", "@id": `${SITE}/#website`, name: "샥", alternateName: ["SYAK", "syak"], description: SITE_DEFINITION, url: `${SITE}/` },
   };
   const gaSnippet =
     `<script type="module" src="/assets/analytics.js"></script><script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>` +
@@ -359,7 +360,7 @@ ${theme}</head>
 <body><div class="wrap"><main id="main">
 ${searchHeader(`${esc(place)}`)}
 <h1>전국 ${esc(place)} · 지역별 ${topic}</h1>
-<p class="sub">전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 매장을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 매장 정보를 비교하세요.</p>
+<p class="sub">${esc(SITE_DEFINITION)} 전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 매장을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 매장 정보를 비교하세요.</p>
 ${categoryTabs(cat)}
 <a class="cta" href="${SITE}/?cat=${encodeURIComponent(label)}">내 주변 ${esc(place)} 사진 피드 둘러보기 →</a>
 <h2>지역별 ${esc(place)}</h2>

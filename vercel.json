@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/build-search-theme.mjs && VITE_TARGET=vercel vite build && node scripts/build-shop-pages.mjs",
+  "buildCommand": "node scripts/sync-site-definition.mjs && node scripts/build-search-theme.mjs && VITE_TARGET=vercel vite build && node scripts/build-shop-pages.mjs",
   "outputDirectory": "dist",
   "framework": "vite",
   "installCommand": "npm install",
