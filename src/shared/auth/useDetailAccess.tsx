@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AUTH_API, ensureSession, useSession } from './session';
+import { AUTH_API, ensureSession, sessionUnavailable, useSession } from './session';
 import { ConsumerAuthView } from '../consumer/ConsumerAuthView';
 import { oauthUrl } from '../consumer/authNavigation';
 import { trackPortfolio } from '../platform/portfolio-tracking';
@@ -10,6 +10,10 @@ export function useDetailAccess(handleError = true) {
   useEffect(()=>{if(handleError && new URLSearchParams(location.search).has('login_error'))completeLogin(false);},[handleError]);
   const openDetail=useCallback(async (path:string,action:()=>void) => {
     const user=await ensureSession();
+    if(!user && sessionUnavailable()){
+      window.alert('로그인 상태를 확인할 수 없어요. 연결을 확인하고 다시 시도해 주세요.');
+      return;
+    }
     if(user)action();else{trackPortfolio('login_required',{source: path.includes('/shop/') || path.includes('shop=') ? 'reservation' : 'account', section: path.includes('/shop/') || path.includes('shop=') ? '예약 로그인 필요' : '회원 기능 로그인 필요'});returnTo.current=new URL(path,location.origin).href;setOpen(true);}
   },[]);
   const dismiss=()=>{trackPortfolio('login_cancelled',{section:'로그인 닫기'});setOpen(false);};

@@ -30,8 +30,14 @@ export function usePortfolioFeed(filters: PortfolioFilters) {
     const ownGeneration=generation.current;
     startedAt.current=Date.now();
     const controller=new AbortController();request.current=controller;busy.current=true;setLoading(true);setError('');
-    let timedOut=false;
-    const timeout=setTimeout(()=>{timedOut=true;controller.abort();},15000);
+    const timeout=setTimeout(()=>{
+      if(request.current!==controller || controller.signal.aborted)return;
+      controller.abort();
+      request.current=null;
+      busy.current=false;
+      setLoading(false);
+      setError('사진을 불러오는 데 시간이 걸리고 있어요. 다시 시도해 주세요.');
+    },15000);
     const query=new URLSearchParams({...JSON.parse(key),interests:interests(),limit:'24'});
     if(reset && !query.get('region') && query.get('sort')==='recommend'){
       try { const anchor=localStorage.getItem('syak.portfolio.anchor');if(anchor)query.set('anchorShop',anchor); } catch { /* optional */ }
@@ -50,13 +56,17 @@ export function usePortfolioFeed(filters: PortfolioFilters) {
         if(!response.ok)throw new Error('사진을 불러오지 못했어요. 다시 시도해 주세요.');
         page=await response.json() as Page;
       }
+      if(!Array.isArray(page?.items))throw new Error('Invalid portfolio response');
       const incoming=page.items;
       if(generation.current!==ownGeneration||controller.signal.aborted)return;
       if(reset)setAnswer(page.answer||'');
       setItems(previous => mergePhotos(reset ? [] : previous, incoming));
       next.current = page.nextCursor === query.get('cursor') ? null : page.nextCursor;
       setHasMore(Boolean(next.current));
-    }catch(e){if((!controller.signal.aborted||timedOut)&&generation.current===ownGeneration)setError(timedOut?'사진을 불러오는 데 시간이 걸리고 있어요. 다시 시도해 주세요.':e instanceof Error?e.message:'다시 시도해 주세요.');}
+    }catch{
+      if(request.current===controller && !controller.signal.aborted && generation.current===ownGeneration)
+        setError('사진을 불러오지 못했어요. 다시 시도해 주세요.');
+    }
     finally{clearTimeout(timeout);if(generation.current===ownGeneration&&request.current===controller){busy.current=false;setLoading(false);}}
   },[key]);
   useEffect(()=>{void load(true);return()=>{request.current?.abort();busy.current=false;};},[load,revision]);

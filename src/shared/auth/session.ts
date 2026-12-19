@@ -17,7 +17,10 @@ function publish(next:State){
 export async function authRequest<T>(path:string,init:RequestInit={},retry=true):Promise<T> {
   const response=await fetch(`${AUTH_API}${path}`,{...init,credentials:'include',signal:AbortSignal.timeout(10000)});
   if(response.status===401&&retry){
-    refreshing??=fetch(`${AUTH_API}/auth/token/refresh`,{method:'POST',credentials:'include',signal:AbortSignal.timeout(10000)}).then(r=>r.ok).catch(()=>false).finally(()=>{refreshing=null;});
+    refreshing??=fetch(`${AUTH_API}/auth/token/refresh`,{method:'POST',credentials:'include',signal:AbortSignal.timeout(10000)}).then(r=>{
+      if (!r.ok && r.status !== 401) throw Object.assign(new Error('Refresh unavailable'), {status:r.status});
+      return r.ok;
+    }).finally(()=>{refreshing=null;});
     if(await refreshing)return authRequest<T>(path,init,false);
   }
   if(!response.ok){if(response.status===401)publish({user:null,status:'guest'});throw Object.assign(new Error('Request failed'),{status:response.status});}
@@ -29,5 +32,12 @@ export function ensureSession(force=false):Promise<User|null>{
   pending=authRequest<User>('/users/me').then(user=>{publish({user,status:'authenticated'});return user;}).catch(error=>{publish({user:null,status:error.status===401?'guest':'error'});return null;}).finally(()=>{pending=null;});
   return pending;
 }
+export function sessionUnavailable(){return state.status==='error';}
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};};
-export function useSession(){const value=useSyncExternalStore(subscribe,()=>state,()=>state);useEffect(()=>{void ensureSession();},[]);return value;}
+export function useSession(){const value=useSyncExternalStore(subscribe,()=>state,()=>state);useEffect(()=>{
+    void ensureSession();
+    const recover=()=>{if(sessionUnavailable() && document.visibilityState==='visible')void ensureSession();};
+    window.addEventListener('online',recover);
+    document.addEventListener('visibilitychange',recover);
+    return ()=>{window.removeEventListener('online',recover);document.removeEventListener('visibilitychange',recover);};
+  },[]);return value;}
