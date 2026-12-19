@@ -285,3 +285,25 @@ body:has(.portfolio-v2) {
     margin-inline: -16px;
   }
 }
+
+.syak-search-guide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  word-break: keep-all;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 12px 20px;
+  width: 100%;
+  max-width: 728px;
+  margin: auto;
+  border-radius: 14px;
+  background: var(--syak-panel);
+  color: #ced4da;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.syak-search-guide strong { color: #fff; font-size: 16px; }
+.syak-search-guide a { color: #ffaac5; }

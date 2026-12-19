@@ -21,6 +21,7 @@ export function useAdFit(
     if (!el) return;
     const callback = "syakAdFail" + width + "_" + slot;
     let active = true;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     const fail = () => {
       if (active && el.isConnected)
         onFail((prev) => new Set(prev).add(unit + ":" + slot));
@@ -48,9 +49,15 @@ export function useAdFit(
       sdk.src = "https://t1.kakaocdn.net/kas/static/ba.min.js";
       sdk.onerror = fail;
       el.append(ins, sdk);
+      // A blocked or stalled SDK may never issue the no-fill callback.
+      timeout = setTimeout(() => {
+        const frame = ins.querySelector("iframe");
+        if (!frame || !frame.offsetWidth || !frame.offsetHeight) fail();
+      }, 3500);
     });
     observer.observe(el);
     return () => {
+      clearTimeout(timeout);
       active = false;
       observer.disconnect();
       if (Reflect.get(window, callback) === fail)

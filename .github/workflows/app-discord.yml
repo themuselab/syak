@@ -31,3 +31,21 @@ jobs:
           REPORT_HOURS: ${{ github.event.inputs.hours || '24' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
         run: node scripts/app-discord.mjs
+
+  adfit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/adfit-summary.test.mjs
+      - name: 샥 광고 적립금
+        env:
+          ADFIT_API_KEY: ${{ secrets.ADFIT_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+        run: node scripts/adfit-discord.mjs

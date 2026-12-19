@@ -1,10 +1,11 @@
+import { OwnerModeButton } from "./OwnerModeButton";
 import { useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
 import { PortfolioGrid, V2Icon } from "./PortfolioPrimitives";
 import "./member-tabs.css";
 
-export type Member = { nickname: string | null; profileImage?: string | null };
+export type Member = { id: string; nickname: string | null; profileImage?: string | null };
 export type SavedShop = {
   shopId: string;
   shopName: string;
@@ -342,6 +343,7 @@ export function MyTab(props: MemberTabProps) {
           <span>결제 · 환불 내역</span>
           <span aria-hidden="true">›</span>
         </button>
+        {props.member?.id && <OwnerModeButton key={props.member.id} />}
         <button className="v2-member-row" onClick={() => setPage("settings")}>
           <Asset name="bell-outline" />
           <span>알림 설정</span>
