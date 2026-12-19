@@ -9,9 +9,6 @@ on:
       audit:
         type: boolean
         default: false
-      send:
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -30,6 +27,4 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           WEEKLY_AUDIT: ${{ inputs.audit || github.event.schedule == '25 22 * * 0' }}
-          SEND_REPORT: ${{ inputs.send || github.event.schedule == '15 23 * * *' }}

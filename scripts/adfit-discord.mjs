@@ -1,5 +1,5 @@
 import { dates, summary } from './adfit-summary.mjs';
-const { ADFIT_API_KEY: apikey, DISCORD_WEBHOOK: webhook, DRY_RUN } = process.env;
+const { ADFIT_API_KEY: apikey, ADFIT_DISCORD_WEBHOOK: webhook, DRY_RUN } = process.env;
 async function run() {
   if (!apikey) {
     console.log('애드핏 API 키 미등록 · 수익 전송 건너뜀');
@@ -12,7 +12,7 @@ async function run() {
   const response = await fetch(url, options());
   if (!response.ok) throw Error();
   const message = summary(await response.json(), range);
-  if (DRY_RUN === '1') return console.log(message.embeds[0].description);
+  if (DRY_RUN === '1') return console.log('애드핏 조회 완료 · 전송 생략');
   const result = await fetch(webhook, {...options(), method:'POST',
     headers:{'Content-Type':'application/json'}, body:JSON.stringify(message)});
   if (!result.ok) throw Error();
