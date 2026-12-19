@@ -1,6 +1,6 @@
 import { ServiceFooter } from "../../../../shared/consumer/ServiceFooter";
 import { ProgressivePhoto } from '../../../../shared/consumer/ProgressivePhoto';
-import { PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
+import { LANDING_CATEGORIES, landingFilters, PORTFOLIO_CATEGORIES } from '../../domain/portfolio';
 import { GlassNav } from '../../../../shared/consumer/GlassNav';
 import { AvailableSlots } from "./AvailableSlots";
 import { ShopAvatar } from "./ShopAvatar";
@@ -33,7 +33,7 @@ import { appLink } from '../../../../shared/platform/app-link';
 const ShopDetail = lazy(() =>
   import("../ShopDetailSheet").then((m) => ({ default: m.ShopDetailSheet })),
 );
-const categories = PORTFOLIO_CATEGORIES;
+
 function linkedShop(){
   return new URLSearchParams(location.search).get('shop') || location.pathname.match(/^\/shop\/(\d+)\.html$/)?.[1];
 }
@@ -160,11 +160,20 @@ function PhotoDetail({
 export default function PortfolioExperience() {
   const access=useDetailAccess();
   const [filters, setFilters] = useState<PortfolioFilters>(() => {
-    const params = new URLSearchParams(typeof location==='undefined'?'':location.search);
-    const data=typeof document==='undefined'?{}:document.documentElement.dataset;
-    const cat=params.get('cat')||data.category||'';
-    return {...defaultFilters,region:params.get('gu')??data.region??readPortfolioRegion()??'',category:categories.some(x=>x===cat)?cat:''};
+    const search = typeof location === 'undefined' ? '' : location.search;
+    const data = typeof document === 'undefined' ? {} : document.documentElement.dataset;
+    return {...defaultFilters,...landingFilters(search, data, readPortfolioRegion() ?? '')};
   });
+  const categories = filters.category === '반영구' ? LANDING_CATEGORIES : PORTFOLIO_CATEGORIES;
+  const localFeed = Boolean(filters.region && filters.category && !filters.search && (!filters.collection || filters.collection === 'all'));
+  const categoryBar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = categoryBar.current;
+    const active = bar?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    if (!bar || !active) return;
+    const right = active.getBoundingClientRect().right - bar.getBoundingClientRect().right;
+    if (right > 0) bar.scrollLeft += right + 12;
+  }, [filters.category]);
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
   const [regionOpen, setRegionOpen] = useState(false);
@@ -243,16 +252,10 @@ export default function PortfolioExperience() {
     history.pushState({fromFeed:true}, "", url);
   }
   function closeShop() {
-    const ref=document.referrer ? new URL(document.referrer) : null;
-    const fromRegion=ref?.origin===location.origin && /^\/(hair|nail|pmu)\/[a-z0-9-]+\/?$/.test(ref.pathname);
-    if(fromRegion && history.length>1 && !history.state?.fromFeed){
-      history.back();
-      return;
-    }
     if(location.pathname.startsWith('/shop/')){
       const {region,category}=document.documentElement.dataset;
       const home=region&&category?'/?'+new URLSearchParams({gu:region,cat:category}):'/';
-      location.replace(fromRegion && ref ? ref.href : home);
+      location.replace(home);
       return;
     }
     setShopId(null);
@@ -328,7 +331,7 @@ export default function PortfolioExperience() {
             </>
           ) : (
             <>
-              <div className="v2-filters">
+              <div className="v2-filters" ref={categoryBar}>
                 <button
                   className="v2-sort"
                   aria-label="정렬 선택"
@@ -376,6 +379,7 @@ export default function PortfolioExperience() {
                   <button
                     className={`v2-chip ${filters.category === category ? "selected" : ""}`}
                     key={category}
+                    aria-pressed={filters.category === category}
                     onClick={() =>
                       setFilters((f) => ({
                         ...f,
@@ -428,15 +432,15 @@ export default function PortfolioExperience() {
               )}
               {!feed.loading && !feed.error && !feed.items.length && (
                 <div className="v2-empty">
-                  <p>{filters.collection === "vacancy" ? "사장님이 공개한 빈자리를 여기서 만나보세요" : filters.collection === "deal" ? "사장님이 준비한 핫딜을 여기서 만나보세요" : "아직 등록된 디자인이 없어요."}</p>
+                  <p>{filters.collection === "vacancy" ? "사장님이 공개한 빈자리를 여기서 만나보세요" : filters.collection === "deal" ? "사장님이 준비한 핫딜을 여기서 만나보세요" : localFeed ? filters.region + " " + filters.category + " 디자인은 아직 등록되지 않았어요." : "아직 등록된 디자인이 없어요."}</p>
                   {(filters.collection === "vacancy" || filters.collection === "deal") && <p className="v2-muted">지금은 사장님이 공개한 일정이 없어요.</p>}
                   <button
                     onClick={() => {
-                      setFilters(defaultFilters);
+                      setFilters(localFeed ? {...defaultFilters, region:filters.region} : defaultFilters);
                       setDraft("");
                     }}
                   >
-                    전체 디자인 보기
+                    {localFeed ? filters.region + " 전체 디자인 보기" : "전체 디자인 보기"}
                   </button>
                 </div>
               )}

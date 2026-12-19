@@ -65,8 +65,8 @@ const theme = `<meta name="theme-color" content="${tokens.match(/--syak-bg:\s*(#
 <style>${tokens}
 </style>`;
 
-function searchHeader(trail) {
-  return `<header><nav aria-label="현재 위치"><a href="/" class="brand"><img src="/brand/syak-symbol-pink.png" width="28" height="28" alt="">샥</a> › ${trail}</nav></header>`;
+function searchHeader(trail, feedUrl) {
+  return `<header><nav aria-label="현재 위치"><a href="${esc(feedUrl)}" class="brand"><img src="/brand/syak-symbol-pink.png" width="28" height="28" alt="">샥</a> › ${trail}</nav></header>`;
 }
 
 function categoryTabs(cat, region) {
@@ -258,10 +258,11 @@ ${gaSnippet}
 ${theme}
 </head>
 <body><div class="wrap"><main id="main">
-${searchHeader(`<a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}`)}<h1>${esc(gu)} ${esc(place)} ${topic}</h1>
+${searchHeader(`<a href="/${cat}/">전국 ${esc(place)}</a> › ${esc(gu)}`, deepLink(lg, cat, gu))}<h1>${esc(gu)} ${esc(place)} ${topic}</h1>
 <p class="sub">${esc(SITE_DEFINITION)} 이 지역 ${n}곳의 매장 사진과 ${pmu ? "위치를" : "등록 가격을"} 비교해 보세요.</p>
 <p class="fresh">목록 집계 · ${esc(freshLabel)}</p>
 ${categoryTabs(cat, gu)}
+${cta(lg, cat, gu, "cta_top", "cta", `${esc(gu)} ${esc(place)} 사진 피드 둘러보기 →`)}
 ${sample?.rows.length ? `<section class="tldr" aria-label="빈자리 예시">
 <h2>${esc(gu)} ${esc(place)} · 오늘과 내일의 빈자리 예시</h2>
 <p>${esc(sample.asOf.replace('T',' '))} 한국 시간 조회 · 일부 매장의 수집 정보입니다. 예약이 마감됐거나 시술마다 시간이 다를 수 있어요.</p>
@@ -276,12 +277,11 @@ ${pmu ? `<div class="stat"><b>${withPhoto.length}</b><span>사진 등록 매장<
 </div>
 ${tldr}
 ${bandHtml ? `<h2>${esc(gu)} ${esc(place)} 가격대 분포</h2><div class="bars">${bandHtml}</div>` : ""}
-${cta(lg, cat, gu, "cta_top", "cta", `${esc(gu)} ${esc(place)} 사진 피드 둘러보기 →`)}
 <h2>${esc(gu)} ${esc(place)} 목록</h2>
 ${n >= 8 ? `<script>if(["www.themuselab.kr","themuselab.kr"].includes(location.hostname)&&!("ReactNativeWebView" in window)&&"IntersectionObserver" in window)document.documentElement.classList.add("seo-ads")</script>` : ""}
 <ul class="shops">${cards.join("")}</ul>
 ${n >= 8 ? '<script defer src="/seo-adfit.js"></script>' : ""}
-${cta(lg, cat, gu, "cta_bottom", "cta", "사진을 보고 마음에 드는 샵 찾기 →")}
+${cta(lg, cat, gu, "cta_bottom", "cta", "${esc(gu)} ${esc(place)} 사진 더 보기 →")}
 ${appBlock(cat, gu, sl, "region")}
 ${popHtml}
 <h2>자주 묻는 질문</h2>
@@ -297,6 +297,7 @@ ${popHtml}
 function renderHub(cat, catData, nowIso) {
   const info = CATEGORIES[cat];
   const place = info.place, label = info.ko;
+  const categoryFeed = SITE + '/?cat=' + encodeURIComponent(label);
   const order = [...new Set([...(catData.order || []), ...Object.keys(catData.data)])].filter((g) => catData.data[g]);
   const nRegion = order.length;
   const totalShops = new Set(order.flatMap(g => catData.data[g].shops.map(s => String(s.id)))).size;
@@ -364,11 +365,11 @@ ${gaSnippet}
 <script type="application/ld+json">${jsonLd(bcLd)}</script>
 ${theme}</head>
 <body><div class="wrap"><main id="main">
-${searchHeader(`${esc(place)}`)}
+${searchHeader(esc(place), categoryFeed)}
 <h1>전국 ${esc(place)} · 지역별 ${topic}</h1>
 <p class="sub">${esc(SITE_DEFINITION)} 전국 <b>${nRegion}개 지역</b> · <b>${totalShops.toLocaleString("en-US")}곳</b>의 매장을 모았어요. 수집된 소개 목록이며 전체 업소 수는 아닙니다. 지역을 선택해 매장 정보를 비교하세요.</p>
 ${categoryTabs(cat)}
-<a class="cta" href="${SITE}/?cat=${encodeURIComponent(label)}">내 주변 ${esc(place)} 사진 피드 둘러보기 →</a>
+<a class="cta" href="${categoryFeed}">내 주변 ${esc(place)} 사진 피드 둘러보기 →</a>
 <h2>지역별 ${esc(place)}</h2>
 <p class="regions">${regionLinks}</p>
 <h2>자주 묻는 질문</h2>
