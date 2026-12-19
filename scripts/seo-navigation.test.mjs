@@ -5,11 +5,8 @@ import { shopsById } from '../api/_seo-data.js';
 import handler from '../api/seo.js';
 import { slugFor } from '../api/_romanize.js';
 
-import ts from 'typescript';
-const domain = readFileSync(new URL('../src/contexts/catalog/domain/portfolio.ts', import.meta.url), 'utf8');
-const { landingFilters } = await import('data:text/javascript,' + encodeURIComponent(ts.transpileModule(domain, {
-  compilerOptions: {module:ts.ModuleKind.ESNext, target:ts.ScriptTarget.ES2022}
-}).outputText));
+import { landingFilters } from '../src/contexts/catalog/domain/portfolio.ts';
+
 test('shop metadata and explicit filters override saved region without replacing it',()=>{
   const shop={region:'강남구',category:'헤어'};
   assert.deepEqual(landingFilters('',shop,'송파구'),shop);
