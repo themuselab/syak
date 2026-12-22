@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { shopsById } from '../api/_seo-data.js';
+import { categories, shopsById } from '../api/_seo-data.js';
 import handler from '../api/seo.js';
 import { slugFor } from '../api/_romanize.js';
 
@@ -13,10 +12,10 @@ test('shop metadata and explicit filters override saved region without replacing
   assert.deepEqual(landingFilters('?gu=마포구&cat=네일',shop,'송파구'),{region:'마포구',category:'네일'});
   assert.deepEqual(landingFilters('?cat=unknown',{},'송파구'),{region:'송파구',category:''});
 });
-const regions = JSON.parse(readFileSync(new URL('../api/regions.json', import.meta.url), 'utf8'));
 test('every SEO shop card and photo opens its own detail; region CTA stays a region link', () => {
   let checked = 0;
-  for (const [cat, data] of Object.entries(regions.categories)) {
+  // Compare against the served data: suppressions and seo-exclusions are already applied.
+  for (const [cat, data] of Object.entries(categories)) {
     for (const [gu, entry] of Object.entries(data.data)) {
       let html = '';
       const res = { setHeader() {}, end(value) { html = value; } };
