@@ -16,9 +16,22 @@
   margin: 0;
 }
 .v2-member-title > button {
-  font-size: 28px;
-  min-width: 28px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  /* 터치 영역은 44px, 화살표는 본문 왼쪽 선에 맞춘다. */
+  margin: 0 -6px 0 -12px;
   background: none;
+}
+.v2-chevron {
+  display: block;
+  flex: none;
+}
+:is(.v2-profile, .v2-member-row, .v2-saved-shop) > .v2-chevron {
+  color: #adb5bd;
 }
 .v2-profile {
   display: flex;
@@ -63,10 +76,6 @@
   line-height: 18px;
   color: #adb5bd;
   margin-top: 4px;
-}
-.v2-profile > span:last-child {
-  font-size: 24px;
-  color: #adb5bd;
 }
 .v2-saved-collections {
   display: flex;
@@ -143,10 +152,6 @@
 .v2-member-row > span:first-of-type {
   flex: 1;
   font-size: 16px;
-}
-.v2-member-row > span:last-child {
-  font-size: 24px;
-  color: #adb5bd;
 }
 .v2-member-row > img {
   flex: none;
@@ -348,7 +353,4 @@
   line-height: 24px;
   padding-top: 14px;
   padding-bottom: 14px;
-}
-.v2-member-row > span:last-child {
-  line-height: 24px;
 }

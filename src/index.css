@@ -1,3 +1,4 @@
+@import "./shared/consumer/tokens.css";
 :root {
   /* 소비자 앱과 같은 Pretendard (index.html에서 로드) */
   font-family:
@@ -10,6 +11,11 @@
     sans-serif;
   color: #1a1a1a;
   -webkit-font-smoothing: antialiased;
+}
+
+/* 앱이 뜨기 전 index.html의 안내·푸터가 첫 화면에 보였다가 밀려나지 않게 자리를 잡아 둔다. */
+#root {
+  min-height: 100dvh;
 }
 
 button,
@@ -326,15 +332,23 @@ a:focus-visible {
 }
 
 .shop-detail {
+  /* 다크 화면 색 — 회색은 shared/consumer/tokens.css, 거기 없는 값만 여기 둔다(앱 tokens.js colors.dark와 같은 값) */
+  --shop-soft: #dee2e6;
+  --shop-muted: #adb5bd;
+  --shop-pink: #ff8fb3;
+  --shop-pink-tint: #cf3d7026;
+  --shop-open: #51cf66;
+  --shop-naver: #03a94d; /* 네이버 예약 버튼. 앱은 tokens.js social.naverBooking */
+  color-scheme: dark;
   position: absolute;
   inset: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  color: #1a1a1a;
+  background: var(--syak-bg);
+  color: var(--syak-text);
 }
-.detail-header {
+.shop-detail .detail-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -342,14 +356,14 @@ a:focus-visible {
   min-height: 44px;
   flex-shrink: 0;
   box-sizing: content-box;
-  background: #fff;
+  background: var(--syak-bg);
 }
-.detail-header-actions {
+.shop-detail .detail-header-actions {
   display: flex;
   align-items: center;
   gap: 16px;
 }
-.detail-scroll {
+.shop-detail .detail-scroll {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -358,29 +372,32 @@ a:focus-visible {
   scrollbar-width: none;
   padding-bottom: 24px;
 }
-.detail-empty {
+.shop-detail .detail-empty {
   padding: 60px 20px;
   text-align: center;
-  color: #868e96;
+  color: var(--shop-muted);
   font-size: 14px;
 }
-.detail-empty button {
+.shop-detail .detail-empty button {
   display: block;
   margin: 16px auto;
   padding: 12px;
-  background: #fff;
-  border: 1px solid #ebebeb;
+  background: var(--syak-panel);
+  border: 1px solid var(--syak-input);
   border-radius: 8px;
+  color: var(--syak-text);
+  cursor: pointer;
+  font-size: 14px;
 }
-.detail-title {
+.shop-detail .detail-title {
   padding: 16px 20px 20px;
 }
-.detail-title > div {
+.shop-detail .detail-title > div {
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
-.detail-title h1 {
+.shop-detail .detail-title h1 {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.44px;
@@ -390,21 +407,22 @@ a:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.detail-title > div > span {
+.shop-detail .detail-title > div > span {
   flex-shrink: 0;
-  color: #7e7e7e;
+  color: var(--shop-muted);
   font-size: 14px;
+  white-space: nowrap;
 }
-.detail-title p {
+.shop-detail .detail-title p {
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 12px;
   line-height: 16px;
-  color: #7e7e7e;
+  color: var(--shop-muted);
   margin: 6px 0 0;
 }
-.detail-title .partner-badge {
+.shop-detail .detail-title .partner-badge {
   margin-left: auto;
 }
 .detail-gallery {
@@ -421,18 +439,18 @@ a:focus-visible {
   border-radius: 16px;
   flex-shrink: 0;
   object-fit: cover;
-  background: #e3e3e3;
+  background: var(--syak-panel);
 }
-.detail-tabs {
+.shop-detail .detail-tabs {
   position: sticky;
   top: 0;
   z-index: 3;
   display: flex;
   padding: 0 20px;
-  border-bottom: 1px solid #f3f3f3;
-  background: #fff;
+  border-bottom: 1px solid var(--syak-panel);
+  background: var(--syak-bg);
 }
-.detail-tabs button {
+.shop-detail .detail-tabs button {
   flex: 1;
   padding: 8px;
   border: 0;
@@ -442,28 +460,28 @@ a:focus-visible {
   font-weight: 500;
   line-height: 20px;
   letter-spacing: -0.32px;
-  color: #7e7e7e;
+  color: var(--shop-muted);
   cursor: pointer;
 }
-.detail-tabs button[aria-selected="true"] {
-  color: #d23e6a;
-  border-bottom-color: #d23e6a;
+.shop-detail .detail-tabs button[aria-selected="true"] {
+  color: var(--syak-text);
+  border-bottom-color: var(--syak-text);
 }
-.detail-home {
+.shop-detail .detail-home {
   padding: 20px 20px 24px;
 }
-.detail-event {
+.shop-detail .detail-event {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #ebebeb;
+  border: 1px solid var(--syak-input);
   border-radius: 12px;
   margin-bottom: 20px;
   font-size: 14px;
   line-height: 20px;
 }
-.detail-info {
+.shop-detail .detail-info {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -471,32 +489,32 @@ a:focus-visible {
   line-height: 20px;
   margin-top: 10px;
 }
-.detail-info svg {
-  color: #7e7e7e;
+.shop-detail .detail-info svg {
+  color: var(--shop-muted);
   margin-top: 2px;
 }
-.detail-info a {
+.shop-detail .detail-info a {
   color: inherit;
   text-decoration: none;
 }
-.detail-info a[target] {
-  color: #d23e6a;
+.shop-detail .detail-info a[target] {
+  color: var(--shop-pink);
 }
-.detail-section {
-  border-top: 8px solid #f3f1f2;
+.shop-detail .detail-section {
+  border-top: 8px solid var(--syak-panel);
   padding: 24px 20px;
 }
-.detail-section h2 {
+.shop-detail .detail-section h2 {
   margin: 0 0 16px;
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
 }
-.detail-section h2 > span {
-  color: #7e7e7e;
+.shop-detail .detail-section h2 > span {
+  color: var(--shop-muted);
   font-weight: 400;
 }
-.detail-menu {
+.shop-detail .detail-menu {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -505,169 +523,170 @@ a:focus-visible {
   line-height: 20px;
   letter-spacing: -0.3px;
 }
-.detail-menu > span {
-  color: #7e7e7e;
+.shop-detail .detail-menu > span {
+  color: var(--shop-muted);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.detail-menu::after {
+.shop-detail .detail-menu::after {
   content: "";
   height: 1px;
   flex: 1;
   min-width: 8px;
-  background: #e6e6e6;
+  background: var(--syak-input);
   order: 1;
 }
-.detail-menu strong {
+.shop-detail .detail-menu strong {
   font-weight: 500;
   flex-shrink: 0;
   order: 2;
 }
-.detail-menu small {
-  color: #d23e6a;
+.shop-detail .detail-menu small {
+  color: var(--shop-pink);
 }
-.detail-note {
-  color: #7e7e7e;
+.shop-detail .detail-note {
+  color: var(--shop-muted);
   font-size: 14px;
   line-height: 20px;
 }
-.business-hours summary {
+.shop-detail .business-hours summary {
   display: flex;
   align-items: center;
   gap: 4px;
   cursor: pointer;
 }
-.business-hours p {
+.shop-detail .business-hours p {
   display: flex;
   gap: 12px;
   margin: 6px 0;
 }
-.detail-introduction {
+.shop-detail .detail-introduction {
   margin-top: 20px;
 }
-.detail-introduction h2 {
+.shop-detail .detail-introduction h2 {
   font-size: 16px;
   line-height: 22px;
   margin: 0 0 8px;
 }
-.detail-introduction p {
+.shop-detail .detail-introduction p {
   margin: 0;
   border-radius: 12px;
   padding: 14px;
-  background: #f3f1f2;
-  color: #555;
+  background: var(--syak-panel);
+  color: var(--shop-soft);
   font-size: 14px;
   line-height: 21px;
   white-space: pre-line;
 }
-.detail-more {
+.shop-detail .detail-more {
   width: 100%;
   height: 40px;
-  border: 1px solid #ebebeb;
-  background: #fff;
-  color: #555;
+  border: 1px solid var(--syak-input);
+  background: var(--syak-panel);
+  color: var(--shop-soft);
   border-radius: 8px;
   margin-top: 16px;
   font-size: 14px;
   cursor: pointer;
 }
-.detail-review {
+.shop-detail .detail-review {
   padding: 14px 0;
-  border-bottom: 1px solid #f3f3f3;
+  border-bottom: 1px solid var(--syak-panel);
 }
-.detail-review p {
+.shop-detail .detail-review p {
   font-size: 14px;
   line-height: 20px;
-  color: #555;
+  color: var(--shop-soft);
   margin: 0 0 8px;
   white-space: pre-line;
 }
-.review-keywords {
+.shop-detail .review-keywords {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.review-keywords span {
+.shop-detail .review-keywords span {
   padding: 4px 6px;
-  background: #f3f1f2;
+  background: var(--syak-panel);
   border-radius: 4px;
   font-size: 12px;
-  color: #7e7e7e;
+  color: var(--shop-muted);
 }
-.detail-review small {
+.shop-detail .detail-review small {
   display: block;
-  color: #adb5bd;
+  color: var(--shop-muted);
   font-size: 12px;
   margin-top: 8px;
 }
-.availability-tabs {
+.shop-detail .availability-tabs {
   display: flex;
-  border-bottom: 1px solid #ebebeb;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--syak-panel);
 }
-.availability-tabs button {
+.shop-detail .availability-tabs button {
   flex: 1;
+  height: 40px;
+  padding: 0;
   border: 0;
-  border-bottom: 2px solid transparent;
-  background: #fff;
-  padding: 4px 0 10px;
+  border-radius: 999px;
+  background: transparent;
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: #7e7e7e;
+  color: var(--shop-muted);
   cursor: pointer;
 }
-.availability-tabs button[aria-selected="true"] {
-  color: #1a1a1a;
-  border-bottom-color: #1a1a1a;
+.shop-detail .availability-tabs button[aria-selected="true"] {
+  background: var(--syak-input);
+  color: var(--syak-text);
 }
-.availability-tabs small {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-  color: #adb5bd;
-}
-.availability-empty {
-  text-align: center;
-  color: #7e7e7e;
+.shop-detail .availability-empty {
+  margin: 16px 0;
+  padding: 24px 16px;
+  border-radius: 12px;
+  background: var(--syak-panel);
+  color: var(--shop-muted);
   font-size: 14px;
-  padding: 20px 0;
+  line-height: 20px;
+  text-align: center;
 }
-.availability-times {
+.shop-detail .availability-times {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   padding: 20px 0;
   font-size: 16px;
 }
-.availability-times a {
-  color: #333;
+.shop-detail .availability-times a {
+  color: var(--syak-text);
   text-decoration: none;
 }
-.slot-alert-link {
+.shop-detail .slot-alert-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
-  border-radius: 12px;
-  background: #fff1f6;
-  color: #d23e6a;
-  padding: 16px;
-  font-size: 14px;
-  font-weight: 500;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--syak-text);
+  border-radius: 8px;
+  color: var(--syak-text);
+  font-size: 16px;
+  font-weight: 600;
   text-decoration: none;
 }
-.detail-reserve {
+.shop-detail .detail-reserve {
   display: flex;
   flex-shrink: 0;
   gap: 8px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid #f3f3f3;
+  border-top: 1px solid var(--syak-panel);
   border-radius: 20px 20px 0 0;
-  background: #fff;
+  background: var(--syak-bg);
 }
-.detail-reserve a {
+.shop-detail .detail-reserve a {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -679,26 +698,59 @@ a:focus-visible {
   text-decoration: none;
   box-sizing: border-box;
 }
-.reserve-primary {
+.shop-detail .reserve-primary {
   flex: 2;
-  background: #00de5a;
+  background: var(--shop-naver);
   color: #fff;
 }
-.reserve-secondary {
+.shop-detail .reserve-secondary {
   flex: 1;
-  background: #fff;
-  border: 1px solid #ebebeb;
-  color: #1a1a1a;
+  background: var(--syak-panel);
+  border: 0;
+  color: var(--syak-text);
 }
-.reserve-unavailable {
+.shop-detail .reserve-unavailable {
   flex: 1;
   padding: 14px 4px;
   text-align: center;
   border-radius: 8px;
   font-size: 14px;
-  color: #7e7e7e;
-  background: #f3f1f2;
+  color: var(--shop-muted);
+  background: var(--syak-panel);
 }
+.shop-detail .icon-button {
+  color: var(--shop-soft);
+}
+/* 사진 상세의 저장 하트(.v2-icon-heart-outline)와 같은 색 */
+.shop-detail .shop-favorite img {
+  display: block;
+  filter: brightness(0) invert(0.85);
+}
+.shop-detail .availability-empty button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--syak-text);
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.shop-detail .business-hours .is-open {
+  color: var(--shop-open);
+}
+.shop-detail .meta-dot {
+  color: var(--syak-muted);
+}
+.shop-detail .partner-badge {
+  color: var(--shop-pink);
+  background: var(--shop-pink-tint);
+  border-color: var(--shop-pink);
+}
+.shop-detail button:focus-visible,
+.shop-detail a:focus-visible {
+  outline-color: var(--shop-pink);
+}
+
 .filter-backdrop {
   position: absolute;
   inset: 0;

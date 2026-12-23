@@ -23,7 +23,6 @@ function SearchSection({
   });
   return (
     <section className="v2-search-section">
-      <small>추천 디자인</small>
       <div className="v2-search-section-title">
         <h2>{category}</h2>
         <button onClick={() => onCategory(category)}>더보기</button>

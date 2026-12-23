@@ -49,6 +49,17 @@ body:has(.portfolio-v2) {
   gap: 8px;
   padding: 0 8px;
 }
+.v2-grid.v2-skeleton {
+  display: grid;
+  grid-template-columns: repeat(var(--v2-columns), minmax(0, 1fr));
+  grid-auto-rows: auto;
+  row-gap: 16px;
+}
+/* Otherwise the browser pins "load more" and jumps past the photos added above it. */
+.v2-scroll,
+.v2-detail-content {
+  overflow-anchor: none;
+}
 .v2-column {
   flex: 1 1 0;
   min-width: 0;
@@ -142,7 +153,7 @@ body:has(.portfolio-v2) {
   aspect-ratio: 343 / 320;
   max-height: 65dvh;
   object-fit: contain;
-  background: #212529;
+  background: var(--v2-panel);
 }
 .v2-shop-card > img {
   flex-shrink: 0;
@@ -173,9 +184,6 @@ body:has(.portfolio-v2) {
 @container (max-width: 299px) {
   .v2-grid {
     --v2-columns: 1;
-  }
-  .v2-column:nth-child(even) {
-    padding-top: 0;
   }
   .v2-brand {
     gap: 8px;
@@ -268,8 +276,8 @@ body:has(.portfolio-v2) {
 
 .v2-search-landing .search-ad-slot {
   flex: 0 0 100%;
-  grid-column: 1 / -1;
-  margin-bottom: 16px;
+  min-width: 0;
+  margin-bottom: 8px;
 }
 .search-ad-slot .search-ad {
   width: 320px;
@@ -286,24 +294,33 @@ body:has(.portfolio-v2) {
   }
 }
 
-.syak-search-guide {
+.v2-search-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 16px 12px;
+}
+.search-ad-slot {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  text-align: center;
-  word-break: keep-all;
-  gap: 6px;
-  box-sizing: border-box;
-  padding: 12px 20px;
-  width: 100%;
-  max-width: 728px;
-  margin: auto;
-  border-radius: 14px;
-  background: var(--syak-panel);
-  color: #ced4da;
-  font-size: 13px;
-  line-height: 1.45;
+  min-height: 88px;
 }
-.syak-search-guide strong { color: #fff; font-size: 16px; }
-.syak-search-guide a { color: #ffaac5; }
+.syak-search-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 6px;
+  word-break: keep-all;
+  color: #ced4da;
+  font-size: 14px;
+  line-height: 20px;
+}
+.syak-search-guide strong { color: #fff; font-size: 16px; line-height: 24px; font-weight: 600; }
+@media (max-width: 351px) {
+  .search-ad-slot .syak-search-guide { padding: 0 22px; }
+}
+@container (min-width: 600px) {
+  .v2-search-suggestions { padding-inline: 24px; }
+  .syak-search-guide { padding: 0; }
+}

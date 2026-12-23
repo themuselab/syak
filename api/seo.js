@@ -57,6 +57,16 @@ function appBlock(cat, region, slug, placement) {
     `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>` +
     `App Store에서 받기</a></div>`;
 }
+// 광고 문의 — 웹 피드 안내(feedGuideDeck.ts)와 같은 문구. 매장 정보가 아니므로 본문(main) 밖 aside로 두고
+// 검색 발췌(data-nosnippet)·메타 설명·JSON-LD에는 넣지 않는다.
+const AD_INQUIRY_MAIL = `mailto:contact@themuselab.kr?subject=${encodeURIComponent("[샥] 광고 문의")}`;
+function adInquiry(cat, region, slug, placement) {
+  const on = `window.syakTrack('event','seo_ad_inquiry_click',{category:'${cat}',region:${jsonLd(region)},region_slug:${jsonLd(slug)},placement:'${placement}'})`;
+  return `<aside class="inquiry" aria-labelledby="ad-inquiry" data-nosnippet>` +
+    `<b id="ad-inquiry">이 자리에 광고를 원하시나요?</b>` +
+    `<span>샥 광고 문의는 아래 이메일로 보내 주세요.</span>` +
+    `<a href="${AD_INQUIRY_MAIL}" onclick="${esc(on)}">contact@themuselab.kr</a></aside>`;
+}
 // 안드로이드면 앱 블록 숨김(스크립트 꺼져 있으면 그냥 보임 — 무해)
 const APP_HIDE_ANDROID = `<script>if(/Android/i.test(navigator.userAgent))document.querySelectorAll('[data-app]').forEach(function(e){e.style.display='none'})</script>`;
 const APP_BANNER_META = `<meta name="apple-itunes-app" content="app-id=${IOS_APP_ID}">`;
@@ -289,7 +299,7 @@ ${popHtml}
 <section class="tldr"><h2>사진 탐색부터 예약까지</h2><ol><li>지역과 분야를 선택하고 사진을 둘러보세요.</li><li>디자인 상세에서 ‘예약 가능한 빈자리 보기’를 누른 뒤 카카오 또는 네이버로 로그인하세요.</li><li>네이버 예약에서 시술·담당자·시간과 최종 금액을 확인하고 예약하세요.</li></ol><p>사진 피드와 디자인 상세는 로그인 없이 볼 수 있어요.</p></section>
 <div class="links"><b>다른 지역 ${esc(label)}</b> · <a href="/${cat}/">전국 ${esc(place)} 전체보기</a><br>${links}</div>
 <p class="src">지역 내 일부 매장을 소개하며 인기 순위와는 무관합니다. 목록 집계 시각과 매장별 갱신 시각은 다를 수 있어요. 출처: 네이버 플레이스 등 매장 공개 정보를 샥이 목록으로 집계했습니다. 가격은 조건·옵션에 따라 달라질 수 있습니다. 사진의 권리는 각 권리자에게 있으며 수정·삭제 요청을 받습니다. <a href="/about-data.html">데이터 출처·집계 기준</a></p>
-</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><strong>개인정보처리방침</strong></a> · <a href="mailto:contact@themuselab.kr">contact@themuselab.kr</a></footer>
+</main>${adInquiry(cat, gu, sl, "region")}<footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><strong>개인정보처리방침</strong></a> · <a href="mailto:contact@themuselab.kr">contact@themuselab.kr</a></footer>
 </div>${APP_HIDE_ANDROID}</body></html>`;
 }
 
@@ -377,7 +387,7 @@ ${categoryTabs(cat)}
 <script type="application/ld+json">${jsonLd(faq)}</script>
 ${appBlock(cat, "전국", "hub", "hub")}
 
-</main><footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><strong>개인정보처리방침</strong></a> · <a href="mailto:contact@themuselab.kr">contact@themuselab.kr</a></footer>
+</main>${adInquiry(cat, "전국", "hub", "hub")}<footer>샥(SYAK) · 운영: 뮤즈랩 · <a href="/about-data.html">출처·집계 기준</a> · <a href="/terms.html">이용약관</a> · <a href="/privacy.html"><strong>개인정보처리방침</strong></a> · <a href="mailto:contact@themuselab.kr">contact@themuselab.kr</a></footer>
 </div>${APP_HIDE_ANDROID}</body></html>`;
 }
 

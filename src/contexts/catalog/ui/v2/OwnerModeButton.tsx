@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Chevron } from "./Chevron";
 import { memberRequest } from "./memberRequest";
 
 const check = () => memberRequest<{ allowed: boolean }>("/member/shop-access")
@@ -37,7 +38,7 @@ export function OwnerModeButton() {
       }}>
       <img src="/v2/shop.svg" alt="" aria-hidden="true" />
       <span>{busy ? "권한 확인 중…" : "사장님 모드"}</span>
-      <span aria-hidden="true">›</span>
+      <Chevron />
     </button>
   );
 }

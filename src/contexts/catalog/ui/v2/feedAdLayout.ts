@@ -14,3 +14,45 @@ export function feedAdLayout(width: number, gap: number, columns: number) {
   const format = available >= rectangle.width ? rectangle : square;
   return { ...format, span, left: (available - format.width) / 2 };
 }
+
+type Placed = { column: number; top: number };
+
+// Fill rows left to right so photos in a row share one top edge. Only the tail
+// grows: appending cards never changes a position that was already handed out.
+export function placeFeed(
+  cards: number[],
+  columns: number,
+  gap: number,
+  adSpan = 0,
+  adEvery = 12,
+) {
+  const placed: Placed[] = [];
+  const ads: (Placed & { slot: number })[] = [];
+  let column = 0;
+  let top = 0;
+  let rowHeight = 0;
+  let pendingAd = 0;
+  const place = (span: number, height: number): Placed => {
+    if (column + span > columns) {
+      top += rowHeight + gap;
+      column = 0;
+      rowHeight = 0;
+    }
+    const at = { column, top };
+    column += span;
+    rowHeight = Math.max(rowHeight, height);
+    return at;
+  };
+  cards.forEach((height, index) => {
+    placed.push(place(1, height));
+    if (!adSpan) return;
+    if ((index + 1) % adEvery === 0) pendingAd = (index + 1) / adEvery;
+    // Let the next cards finish a row that is too narrow for the ad.
+    const left = columns - column;
+    if (pendingAd && (left === 0 || left >= adSpan)) {
+      ads.push({ slot: pendingAd, ...place(adSpan, adCardHeight) });
+      pendingAd = 0;
+    }
+  });
+  return { cards: placed, ads };
+}

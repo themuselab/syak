@@ -24,4 +24,8 @@
 .portfolio-v2 .v2-chip[data-collection=deal] .v2-icon-flame{filter:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.portfolio-v2 .v2-nav.syak-glass-nav,.portfolio-v2 .v2-sort-menu{background:var(--syak-panel)}}
 @media(prefers-reduced-motion:reduce){.syak-glass-position,.portfolio-v2 .syak-glass-nav>button{transition:none}.syak-glass-lens{animation:none}}
+/* 앱 빌드(lightningcss)는 두 속성을 함께 쓰면 하나를 지운다. 안드로이드용 표준 속성은 따로 둔다. */
+@supports not (-webkit-backdrop-filter:blur(1px)) {
+ .portfolio-v2 .v2-nav.syak-glass-nav, .portfolio-v2 .v2-sort-menu {backdrop-filter:blur(var(--syak-glass-floating-blur)) saturate(1.65);}
+}
 @media(prefers-reduced-transparency:reduce){.portfolio-v2 .v2-nav.syak-glass-nav,.portfolio-v2 .v2-sort-menu{background:var(--syak-panel);backdrop-filter:none;-webkit-backdrop-filter:none}}

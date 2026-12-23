@@ -120,3 +120,27 @@ test('origin robots delegates training policy to Cloudflare and allows search an
   assert.doesNotMatch(robots,/^Disallow:/im);
   assert.ok(robots.includes('Sitemap: https://www.themuselab.kr/sitemap.xml'));
 });
+
+test('ad inquiry appears once outside the main content and never in metadata',()=>{
+  for(const cat of Object.keys(categories))for(const query of [{cat},{cat,gu:'gangnam'}]){
+    const {body,statusCode}=render(query);
+    assert.equal(statusCode,200);
+    const blocks=[...body.matchAll(/<aside class="inquiry"[\s\S]*?<\/aside>/g)].map(m=>m[0]);
+    assert.equal(blocks.length,1);
+    const [block]=blocks;
+    assert.ok(body.indexOf(block)>body.indexOf('</main>')&&body.indexOf(block)<body.indexOf('<footer>'));
+    assert.match(block,/data-nosnippet/);
+    assert.ok(block.includes('이 자리에 광고를 원하시나요?'));
+    const mail=new URL(block.match(/href="([^"]+)"/)[1]);
+    assert.equal(mail.protocol+mail.pathname,'mailto:contact@themuselab.kr');
+    assert.equal(mail.searchParams.get('subject'),'[샥] 광고 문의');
+    assert.doesNotMatch(body.slice(0,body.indexOf('</head>')),/광고/);
+    assert.doesNotMatch(JSON.stringify(schemas(body)),/광고/);
+    const code=block.match(/onclick="([^"]*)"/)[1].replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&amp;','&');
+    const calls=[];
+    new Function('window',code)({syakTrack:(...args)=>calls.push(args)});
+    assert.equal(calls[0][1],'seo_ad_inquiry_click');
+    assert.equal(calls[0][2].category,cat);
+    assert.equal(calls[0][2].placement,query.gu?'region':'hub');
+  }
+});

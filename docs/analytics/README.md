@@ -22,6 +22,8 @@
 | 카드 실제 노출 | impression | 결과 노출은 shop_list_view | 웹 카드 50% 이상 보일 때, 마운트당 1회 |
 | 카드·지도 선택 | card_click, map_pin_click | shop_select | shop_id, source; 웹 shop_type |
 | 필터·정렬 | filter_open, filter_apply, filter_reset, region_open, region_select, collection_click, custom_find_open, custom_find_apply | category_select, sort_change, filter_apply, filter_reset, neighborhood_set | category, action, filter, source |
+| 지역 온보딩 시트 | region_onboarding_view, region_onboarding_select, region_onboarding_skip | 동일 | source=auto/button, variation, sido, gu, step, applied, method; [실험 문서](hackle-growth.md) |
+| 사진 상세 열기 (v2) | gallery_view | gallery_view | ui_version=v2, photo_id, shop_id, shop_type |
 | 상세 방문 | shop_view | shop_view | shop_id, shop_type, is_partner, 카테고리·지역; 성공한 상세 데이터 기준 |
 | 상세 탐색 | gallery_view, menu_view, review_view, detail_close | shop_section_view, slot_list_view | section, day, slot_count, trigger, ms |
 | 예약 이동 | reserve_click | reserve_click | shop_id, shop_type, reservation_method; 선택한 경우만 slot_date/slot_time |

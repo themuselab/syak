@@ -5,7 +5,8 @@ import { GlassNav } from '../../../../shared/consumer/GlassNav';
 import { AvailableSlots } from "./AvailableSlots";
 import { ShopAvatar } from "./ShopAvatar";
 import { RegionOnboarding } from "./RegionOnboarding";
-import { readPortfolioRegion, savePortfolioRegion } from "./portfolioRegion";
+import { readPortfolioRegion } from "./portfolioRegion";
+import { useRegionOnboarding } from "./useRegionOnboarding";
 import { MyTab, ReservationTab } from "./MemberTabs";
 import { useMemberData } from "./useMemberData";
 import { memberRequest } from "./memberRequest";
@@ -13,9 +14,10 @@ import { useSavedDesigns } from "./useSavedDesigns";
 import { PortfolioSearch } from "./PortfolioSearch";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { photoProperties, usePortfolioAnalytics } from '../../../../shared/consumer/portfolioAnalytics';
-import { trackPortfolio } from '../../../../shared/platform/portfolio-tracking';
+import { decideRegionOnboarding, regionExperimentKey, trackPortfolio } from '../../../../shared/platform/portfolio-tracking';
 import type { PortfolioCard, PortfolioFilters } from "../../domain/portfolio";
 import {
+  portfolioApiBase,
   portfolioImageUrl,
   rememberPortfolioCategory,
   usePortfolioFeed,
@@ -68,12 +70,16 @@ function PhotoDetail({
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
+    // showModal() focuses the back button and draws its keyboard outline.
+    element?.focus({ preventScroll: true });
     return () => element?.close();
   }, []);
   return (
     <dialog
       className="v2-detail"
       ref={dialog}
+      tabIndex={-1}
+      aria-label="사진 상세"
       onCancel={(e) => {
         e.preventDefault();
         if (booking.loginView) booking.dismiss();
@@ -115,8 +121,10 @@ function PhotoDetail({
           <ShopAvatar src={card.shopImageUrl} name={card.shopName} />
           <span>
             <strong>{card.shopName}</strong>
-            <small>{card.region}</small>
+            <span className="v2-shop-meta">
+              <small>{card.region}</small>
               <AvailableSlots key={card.shopId} shopId={card.shopId} />
+            </span>
             {card.isPartner && (
               <small className="v2-primary-text">샥 파트너샵</small>
             )}
@@ -176,7 +184,13 @@ export default function PortfolioExperience() {
   }, [filters.category]);
   const [tab, setTab] = useState<"home" | "search" | "calendar" | "my">("home");
   const [draft, setDraft] = useState("");
-  const [regionOpen, setRegionOpen] = useState(false);
+  const regionSheet = useRegionOnboarding({
+    experimentKey: regionExperimentKey,
+    decide: decideRegionOnboarding,
+    send: trackPortfolio,
+    region: filters.region,
+    onRegion: (region) => setFilters((f) => ({ ...f, region })),
+  });
 
   const [sortOpen, setSortOpen] = useState(false);
   const [photo, setPhoto] = useState<PortfolioCard | null>(null);
@@ -194,9 +208,22 @@ export default function PortfolioExperience() {
   const designs = useSavedDesigns();
   const memberData = useMemberData(memberRequest, tab === "my");
   const [memberStart, setMemberStart] = useState<"main" | "settings">("main");
+  const scroller = useRef<HTMLDivElement>(null);
+  const homeTop = useRef(0);
+  // Each tab remounts the scroller. Return to the same place while the home feed is unchanged.
+  useEffect(() => { homeTop.current = 0; }, [feed.feedKey]);
+  useEffect(() => {
+    const top = homeTop.current;
+    if (tab !== "home" || !top) return;
+    // The grid measures itself first; restore once its height is known.
+    const frame = requestAnimationFrame(() => { if (scroller.current) scroller.current.scrollTop = top; });
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
   const browse = () => {
     setTab("home");
     setDraft("");
+    // Do not wait for the search debounce, or home would briefly show search results.
+    setFilters((f) => (f.search ? { ...f, search: "" } : f));
   };
   const openSettings = () => {
     setMemberStart("settings");
@@ -274,14 +301,27 @@ export default function PortfolioExperience() {
   }, []);
   return (
     <main className="portfolio-v2">
-      <div className="v2-scroll" key={tab}>
+      <div
+        className="v2-scroll"
+        key={tab}
+        ref={scroller}
+        aria-busy={feed.refreshing}
+        onScroll={(e) => {
+          if (tab === "home" && e.target === e.currentTarget) homeTop.current = e.currentTarget.scrollTop;
+        }}
+      >
         <aside className="consumer-app-banner"><span>마음에 드는 디자인을 샥 앱에서도 만나보세요</span><a href={appLink.url} target="_blank" rel="noopener noreferrer">{appLink.store==='web'?'앱 둘러보기':'앱 설치'}</a></aside>
         {tab === "home" && (
           <header className="v2-header">
             <div className="v2-brand">
               <V2Icon name="syak" />
-              <button className="v2-region" onClick={() => setRegionOpen(true)}>
-                {filters.region || "전체 지역"}
+              <button
+                className="v2-region"
+                aria-haspopup="dialog"
+                aria-label={`지역 선택, 현재 ${filters.region || "전체"}`}
+                onClick={regionSheet.open}
+              >
+                {filters.region || "전체"}
                 <Icon name="down" size={16} />
               </button>
             </div>
@@ -300,7 +340,7 @@ export default function PortfolioExperience() {
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="강남 네일 5만원 이하 찾아줘"
+              placeholder="샵, 시술, 지역 검색"
               aria-label="샵, 시술, 지역 검색"
             />
             {draft && (
@@ -317,7 +357,7 @@ export default function PortfolioExperience() {
         {(tab === "home" || tab === "search") &&
           (searchLanding ? (
             <>
-            <div style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 16px'}}>
+            <div className="v2-search-suggestions">
               {['추천해줘','네일 5만원 이하 찾아줘','오늘 빈자리 보여줘'].map(label =>
                 <button key={label} type="button" className="v2-chip" onClick={()=>{setFilters(f=>({...f,collection:'all',sort:'recommend'}));setDraft(label)}}>{label}</button>)}
             </div>
@@ -418,6 +458,12 @@ export default function PortfolioExperience() {
                   {feed.items.length>0 && <div className="v2-muted">가격은 시작가 기준이며 수집한 빈자리는 네이버에서 다시 확인해 주세요.</div>}
                 </div>
               )}
+              {feed.refreshFailed && (
+                <div className="v2-load" role="alert">
+                  <p>새로고침하지 못했어요. 이전 목록을 보여드려요.</p>
+                  <button onClick={feed.refresh}>다시 시도</button>
+                </div>
+              )}
               {feed.loading && !feed.items.length ? (
                 <div
                   className="v2-grid v2-skeleton"
@@ -479,8 +525,8 @@ export default function PortfolioExperience() {
           aria-label="홈" aria-pressed={tab === "home"}
           aria-current={tab === "home" ? "page" : undefined}
           onClick={() => {
-            setTab("home");
-            setDraft("");
+            if (tab !== "home") return browse();
+            if (scroller.current) scroller.current.scrollTop = 0;
             feed.refresh();
           }}
         >
@@ -554,16 +600,11 @@ export default function PortfolioExperience() {
           />
         </Suspense>
       )}
-      {regionOpen && (
+      {regionSheet.isOpen && (
         <RegionOnboarding
-          selected={filters.region}
-          firstVisit={false}
-          onClose={() => setRegionOpen(false)}
-          onApply={(region) => {
-            savePortfolioRegion(region);
-            setFilters((f) => ({ ...f, region }));
-            setRegionOpen(false);
-          }}
+          {...regionSheet.sheet}
+          apiBase={portfolioApiBase}
+          onBack={regionSheet.back}
         />
       )}
     </main>
