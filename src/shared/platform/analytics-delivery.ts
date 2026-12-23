@@ -7,6 +7,12 @@ export function isIndexingAgent(ua: string) {
   return /(?:^|[\s(;])(?:meta-webindexer|meta-externalagent|meta-externalfetcher|facebookexternalhit|Googlebot(?:-\w+)?|Google-InspectionTool|AdsBot-Google|Yeti|bingbot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Bytespider|AhrefsBot|SemrushBot|Twitterbot|Slackbot|Discordbot)(?=[\s/;)]|$)/i.test(ua);
 }
 
+/** Automated visits must not enter an experiment. Event delivery is not affected. */
+export function isAutomatedVisit() {
+  if (typeof navigator === 'undefined') return false;
+  return navigator.webdriver === true || isIndexingAgent(navigator.userAgent) || /HeadlessChrome|Lighthouse/i.test(navigator.userAgent);
+}
+
 /** One delivery owner per destination. GTM must not resend direct GA events. */
 export function createAnalyticsDelivery(options: Options) {
   const skip = typeof navigator !== 'undefined' && isIndexingAgent(navigator.userAgent);
@@ -45,6 +51,18 @@ export function createAnalyticsDelivery(options: Options) {
         if (variation !== 'A' && variation !== 'B') return undefined;
         const label = client.remoteConfig(user).get('syak_naver_cta_label', '네이버에서 확인하기');
         return { variation, label: typeof label === 'string' && label.trim().length > 0 && label.length <= 24 ? label : '네이버에서 확인하기' };
+      } catch { return undefined; }
+    },
+    /** ready() is checked right before allocation, so both groups are exposed under identical conditions. */
+    async decideRegionOnboarding(key: number, ready: () => boolean): Promise<'A' | 'B' | undefined> {
+      const eligible = () => !isAutomatedVisit() && document.visibilityState === 'visible' && ready();
+      if (!Number.isInteger(key) || key <= 0 || !eligible()) return undefined;
+      const client = await initialize();
+      if (!client || !deviceId || !eligible()) return undefined;
+      try {
+        const decision = client.variationDetail(key, { deviceId, ...(userId ? { userId } : {}) });
+        if (!['TRAFFIC_ALLOCATED', 'OVERRIDDEN'].includes(decision.reason)) return undefined;
+        return decision.variation === 'A' || decision.variation === 'B' ? decision.variation : undefined;
       } catch { return undefined; }
     },
     setIdentity(id: string | null, anonymous?: string) { userId = id ?? undefined; if (anonymous) deviceId = anonymous; },

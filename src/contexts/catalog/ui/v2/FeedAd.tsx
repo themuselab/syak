@@ -38,7 +38,7 @@ export function FeedAd({
       <span style={{ fontSize: 11, lineHeight: "24px", fontWeight: 600 }}>
         광고
       </span>
-      <div ref={host} style={{ width, height: creativeHeight }} />
+      <div ref={host} style={{ width, height: creativeHeight, overflow: "hidden" }} />
     </aside>
   );
 }

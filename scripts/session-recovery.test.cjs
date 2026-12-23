@@ -35,3 +35,10 @@ test('two concurrent requests share refresh',async()=>{
  assert.deepEqual(await Promise.all([auth.authRequest('/a'),auth.authRequest('/b')]),[true,true]);
  assert.equal(count,1);
 });
+test('a transient failure keeps a signed-in user; a confirmed 401 does not',async()=>{
+ let status=200;
+ const auth=setup(async()=>status===200?Response.json({id:'1'}):new Response(null,{status}));
+ await auth.ensureSession();
+ status=503;assert.equal((await auth.ensureSession(true)).id,'1');assert.equal(auth.sessionUnavailable(),false);
+ status=401;assert.equal(await auth.ensureSession(true),null);
+});

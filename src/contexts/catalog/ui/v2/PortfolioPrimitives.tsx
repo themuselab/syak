@@ -2,7 +2,7 @@ import { FeedGuide } from "./FeedGuide";
 import { shuffleGuides } from "./feedGuideDeck";
 import { canShowFeedAds } from "./adFit";
 import { FeedAd } from "./FeedAd";
-import { adCardHeight, feedAdLayout } from "./feedAdLayout";
+import { adCardHeight, feedAdLayout, placeFeed } from "./feedAdLayout";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
@@ -121,7 +121,6 @@ export function PortfolioGrid({
     width: 0,
     columnGap: 0,
     gap: 16,
-    stagger: 128,
     descriptions: true,
   });
   const [range, setRange] = useState({ top: 0, bottom: 900 });
@@ -160,7 +159,8 @@ export function PortfolioGrid({
     }
     const measure = () => {
       const column = element.querySelector<HTMLElement>(".v2-column");
-      if (!column) return;
+      // A covered screen (display: none) measures zero. Keep the layout so its scroll position survives.
+      if (!column || !element.clientWidth) return;
       const css = getComputedStyle(element);
       const count = Number(css.getPropertyValue("--v2-columns")) || 2;
       const columnGap = parseFloat(css.columnGap) || 0;
@@ -170,15 +170,11 @@ export function PortfolioGrid({
           parseFloat(css.paddingRight) -
           (count - 1) * columnGap) /
         count;
-      const second = element.children[1];
       const next = {
         count,
         width,
         columnGap,
         gap: parseFloat(getComputedStyle(column).rowGap) || 0,
-        stagger: second
-          ? parseFloat(getComputedStyle(second).paddingTop) || 0
-          : 0,
         descriptions: !element.closest(".v2-detail"),
       };
       setLayout((prev) =>
@@ -205,8 +201,8 @@ export function PortfolioGrid({
   }, [layout.count]);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const { columns, format } = useMemo(() => {
-    const columns = Array.from({ length: layout.count }, (_, index) => ({
-      height: index % 2 ? layout.stagger : 0,
+    const columns = Array.from({ length: layout.count }, () => ({
+      height: 0,
       tiles: [] as { card: PortfolioCard; top: number; height: number }[],
       ads: [] as { slot: number; top: number }[],
     }));
@@ -214,12 +210,8 @@ export function PortfolioGrid({
       feedAds && canShowFeedAds()
         ? feedAdLayout(layout.width, layout.columnGap, columns.length)
         : null;
-    for (let index = 0; index < items.length && layout.width > 0; index++) {
-      const card = items[index];
-      const column =
-        format && index >= 12
-          ? columns.reduce((a, b) => (a.height <= b.height ? a : b))
-          : columns[index % columns.length];
+    if (layout.width <= 0) return { columns, format };
+    const heights = items.map((card) => {
       const lines =
         1 + Number(!!card.treatmentName) + Number(card.shopMinPrice != null);
       const description = layout.descriptions
@@ -229,30 +221,25 @@ export function PortfolioGrid({
           (card.shopMinPrice != null ? 20 : 0) +
           (lines - 1) * 2
         : 0;
-      const size =
-        layout.width / (175.5 / 225) + description;
-      column.tiles.push({ card, top: column.height, height: size });
-      column.height += size + layout.gap;
-      if (!format || (index + 1) % 12 !== 0) continue;
-      const slot = (index + 1) / 12;
-
-      const { span } = format;
-      // Reserve adjacent columns without stretching the fixed-size banner.
-      let start = 0;
-      let top = Infinity;
-      for (let k = 0; k <= columns.length - span; k++) {
-        const y = Math.max(...columns.slice(k, k + span).map((c) => c.height));
-        if (y < top) {
-          start = k;
-          top = y;
-        }
-      }
-      columns[start].ads.push({ slot, top });
-      for (let k = start; k < start + span; k++)
-        columns[k].height = top + adCardHeight + layout.gap;
-    }
+      return layout.width / (175.5 / 225) + description;
+    });
+    const placed = placeFeed(heights, columns.length, layout.gap, format?.span);
+    placed.cards.forEach(({ column, top }, index) => {
+      const height = heights[index];
+      columns[column].tiles.push({ card: items[index], top, height });
+      columns[column].height = top + height;
+    });
+    placed.ads.forEach(({ column, top, slot }) => {
+      columns[column].ads.push({ slot, top });
+      columns[column].height = Math.max(
+        columns[column].height,
+        top + adCardHeight,
+      );
+    });
     return { columns, format };
   }, [items, layout, feedAds]);
+  // Remounting an ad requests a new creative, so keep nearby ads mounted longer.
+  const adRange = { top: range.top - 3000, bottom: range.bottom };
   return (
     <div className="v2-grid" ref={grid} style={{ overflowAnchor: "none" }}>
       {columns.map(({ height, tiles, ads }, column) => (
@@ -261,7 +248,7 @@ export function PortfolioGrid({
           key={column}
           style={{
             position: "relative",
-            height: Math.max(0, height - layout.gap),
+            height,
             flexShrink: 0,
           }}
         >
@@ -284,7 +271,7 @@ export function PortfolioGrid({
             </div>
           ))}
           {format &&
-            visibleRows(ads, range, adCardHeight).map((ad) =>
+            visibleRows(ads, adRange, adCardHeight).map((ad) =>
               failed.has(format.unit + ":" + ad.slot) ? (
                 <FeedGuide
                   key={"tip" + ad.slot}

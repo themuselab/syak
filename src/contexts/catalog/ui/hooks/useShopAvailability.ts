@@ -8,7 +8,7 @@ export function useShopAvailability(shopId:string){
   const [now,setNow]=useState(koreaNow);
   const today=now.slice(0,10);
   const [version,setVersion]=useState(0);
-  const [snapshot,setSnapshot]=useState<{shopId:string;today:string;data:Slot[];failed:boolean}>();
+  const [snapshot,setSnapshot]=useState<{shopId:string;today:string;data:Slot[];failed:boolean;at:number}>();
   const days=['오늘','내일','모레'].map((label,i)=>{
     const date=new Date(Date.parse(today+'T00:00:00Z')+i*86400000);
     return {label,date:date.toISOString().slice(0,10),weekday:'일월화수목금토'[date.getUTCDay()]};
@@ -35,9 +35,11 @@ export function useShopAvailability(shopId:string){
         if(!res.ok)throw Error();
         const {slots}=await res.json();
         if(!Array.isArray(slots))throw Error();
-        if(alive)setSnapshot({shopId,today,data:slots,failed:false});
+        if(alive)setSnapshot({shopId,today,data:slots,failed:false,at:Date.now()});
       }catch{
-        if(alive)setSnapshot({shopId,today,data:[],failed:true});
+        // One failed background refresh should not erase times confirmed within the last five minutes.
+        if(alive)setSnapshot(prev=>prev&&!prev.failed&&prev.shopId===shopId&&prev.today===today&&Date.now()-prev.at<300000
+          ?prev:{shopId,today,data:[],failed:true,at:0});
       }finally{clearTimeout(timeout)}
     }
     void load();

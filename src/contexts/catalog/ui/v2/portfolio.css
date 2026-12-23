@@ -29,6 +29,9 @@
 .portfolio-v2 a {
   text-decoration: none;
 }
+.v2-scroll[aria-busy="true"] .v2-grid {
+  opacity: 0.55;
+}
 .v2-scroll {
   height: 100%;
   overflow-y: auto;
@@ -259,15 +262,16 @@
 .v2-search button {
   background: none;
 }
+/* Same frame as a card with a price and shop name (6 + 20 + 2 + 16). */
 .v2-skeleton > div {
-  height: 230px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  background: var(--v2-panel);
-  break-inside: avoid;
+  padding-bottom: 44px;
 }
-.v2-skeleton > div:nth-child(3n) {
-  height: 170px;
+.v2-skeleton > div::before {
+  content: "";
+  display: block;
+  aspect-ratio: 175.5 / 225;
+  border-radius: 8px;
+  background: var(--v2-panel);
 }
 .v2-detail {
   --v2-bg: var(--syak-bg);
@@ -350,6 +354,20 @@
   color: #adb5bd;
   margin-top: 4px;
 }
+.v2-shop-meta {
+  display: flex;
+  gap: 6px;
+}
+.v2-shop-meta > small {
+  flex: none;
+  white-space: nowrap;
+}
+.v2-shop-meta > small:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .v2-primary-text {
   color: var(--v2-pink) !important;
 }
@@ -399,16 +417,6 @@
   z-index: 20;
   background: var(--v2-bg);
   padding: 80px 24px;
-}
-.portfolio-v2 .shop-detail {
-  background: var(--v2-bg);
-  color: var(--v2-text);
-}
-.portfolio-v2 .detail-header,
-.portfolio-v2 .detail-tabs,
-.portfolio-v2 .detail-footer {
-  background: var(--v2-bg);
-  color: var(--v2-text);
 }
 @media (min-width: 640px) {
   .v2-grid {
@@ -475,6 +483,10 @@
 .v2-detail * {
   box-sizing: border-box;
 }
+/* The dialog only holds initial focus; its controls keep their outline. */
+.v2-detail:focus-visible {
+  outline: none;
+}
 .v2-detail button:focus-visible {
   outline: 2px solid #d23e6a;
   outline-offset: 2px;
@@ -501,10 +513,6 @@
   margin: 0;
   padding-bottom: 8px;
   display: block;
-}
-.v2-skeleton {
-  display: block;
-  columns: 2;
 }
 .v2-detail .v2-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -555,9 +563,6 @@
   min-width: 0;
   flex-direction: column;
   gap: 16px;
-}
-.v2-column:nth-child(even) {
-  padding-top: 128px;
 }
 .v2-tile {
   display: flex;
@@ -643,49 +648,6 @@
 .v2-detail .v2-card-description {
   display: none;
 }
-.v2-skeleton {
-  display: block;
-  columns: 2;
-}
-.portfolio-v2 .detail-section {
-  border-color: #343a40;
-}
-.portfolio-v2 .detail-more,
-.portfolio-v2 .detail-introduction p,
-.portfolio-v2 .review-keywords span,
-.portfolio-v2 .reserve-secondary {
-  background: #343a40;
-  color: #dee2e6;
-  border-color: #495057;
-}
-.portfolio-v2 .detail-reserve,
-.portfolio-v2 .availability-tabs button {
-  background: #212529;
-  color: #dee2e6;
-  border-color: #343a40;
-}
-.portfolio-v2 .detail-tabs {
-  border-color: #343a40;
-}
-.portfolio-v2 .detail-tabs button[aria-selected="true"] {
-  color: #fff;
-  border-bottom-color: #fff;
-}
-.portfolio-v2 .availability-times a {
-  color: #dee2e6;
-}
-.portfolio-v2 .detail-review p {
-  color: #dee2e6;
-}
-.portfolio-v2 .detail-menu::after {
-  background: #495057;
-}
-.portfolio-v2 .detail-menu > span {
-  color: #adb5bd;
-}
-.portfolio-v2 .reserve-primary {
-  background: #d23e6a;
-}
 @media (min-width: 640px) {
   .v2-grid {
     --v2-columns: 3;
@@ -716,6 +678,9 @@
   line-height: 20px;
   font-weight: 400;
   flex-shrink: 0;
+}
+.portfolio-v2 .v2-filters .v2-chip {
+  font-size: 16px !important;
 }
 .v2-icon-flame {
   width: 16px;
@@ -751,15 +716,11 @@
 .v2-search-section {
   margin: 0 16px 32px;
 }
-.v2-search-section > small {
-  font-size: 12px;
-  line-height: 18px;
-}
 .v2-search-section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 4px 0 8px;
+  margin: 0 0 8px;
 }
 .v2-search-section h2 {
   font-size: 16px;
@@ -872,5 +833,9 @@
 
 @supports (backdrop-filter: blur(1px)) {
  .v2-header, .v2-nav {background:var(--syak-glass);backdrop-filter:blur(var(--syak-glass-blur));-webkit-backdrop-filter:blur(var(--syak-glass-blur));border-color:var(--syak-glass-border);}
+}
+/* 앱 빌드(lightningcss)는 두 속성을 함께 쓰면 하나를 지운다. 안드로이드용 표준 속성은 따로 둔다. */
+@supports not (-webkit-backdrop-filter:blur(1px)) {
+ .v2-header, .v2-nav {backdrop-filter:blur(var(--syak-glass-blur));}
 }
 @media (prefers-reduced-transparency: reduce) {.v2-header,.v2-nav {background:var(--syak-bg);backdrop-filter:none;-webkit-backdrop-filter:none;}}

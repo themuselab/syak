@@ -39,7 +39,7 @@ test('cancelled CTA lookup never evaluates or exposes the experiment after initi
   assert.equal(await decision, undefined); assert.equal(allocations, 0);
 });
 
-function load(relative, sdk) {
+function load(relative, sdk, modules = {}) {
   const filename = path.resolve(__dirname, relative);
   const code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -47,7 +47,7 @@ function load(relative, sdk) {
   const module = new Module(filename);
   module.paths = module.constructor._nodeModulePaths(path.dirname(filename));
   const original = module.require.bind(module);
-  module.require = name => name === '@hackler/javascript-sdk' ? sdk : original(name);
+  module.require = name => name === '@hackler/javascript-sdk' ? sdk : modules[name] ?? original(name);
   module._compile(code, filename);
   return module.exports;
 }
@@ -165,4 +165,72 @@ test('indexers skip tracking and experiment initialization, regular browsers rem
     if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator;
     global.window=original;
   }
+});
+
+function loadRegion() {
+  const districts = load('../src/shared/domain/category.ts');
+  return load('../src/contexts/catalog/ui/v2/portfolioRegion.ts', undefined, { '../../../../shared/domain/category': districts });
+}
+test('region experiment allocates by device only when ready, visible and not automated', async () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const agent = value => Object.defineProperty(globalThis, 'navigator', { value, configurable: true });
+  try {
+    const person = { userAgent: 'Mozilla/5.0 (iPhone) NAVER(inapp)', webdriver: false };
+    agent(person); browser(); document.visibilityState = 'visible';
+    const calls = []; let result = { variation: 'B', reason: 'TRAFFIC_ALLOCATED' };
+    const client = { onInitialized: async () => {}, track() {}, variationDetail: (key, user) => { calls.push([key, user]); return result; } };
+    const { createAnalyticsDelivery } = load('../src/shared/platform/analytics-delivery.ts', { createInstance: () => client });
+    const delivery = createAnalyticsDelivery({ sdkKey: 'test', deviceId: 'device' });
+    const decide = (ready = () => true, key = 7) => delivery.decideRegionOnboarding(key, ready);
+    assert.equal(await decide(), 'B');
+    delivery.setIdentity('member'); result = { variation: 'A', reason: 'OVERRIDDEN' };
+    assert.equal(await decide(), 'A');
+    assert.deepEqual(calls.map(([key, user]) => [key, user.deviceId]), [[7, 'device'], [7, 'device']]);
+    result = { variation: 'A', reason: 'EXPERIMENT_DRAFT' };
+    assert.equal(await decide(), undefined);
+    calls.length = 0;
+    let checks = 0;
+    assert.equal(await decide(() => checks++ === 0), undefined); // timed out while the SDK was loading
+    assert.equal(await decide(undefined, NaN), undefined);
+    document.visibilityState = 'hidden'; assert.equal(await decide(), undefined);
+    document.visibilityState = 'visible';
+    for (const visitor of [{ ...person, webdriver: true }, { userAgent: 'Googlebot/2.1' }, { userAgent: 'HeadlessChrome/140.0' }]) {
+      agent(visitor); assert.equal(await decide(), undefined);
+    }
+    assert.equal(calls.length, 0);
+    agent(person); client.variationDetail = () => { throw Error('offline'); };
+    assert.equal(await decide(), undefined);
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'navigator', saved); else delete globalThis.navigator;
+  }
+});
+test('region sheet covers every district once with unambiguous labels; saved values keep working', () => {
+  const region = loadRegion(); const districts = load('../src/shared/domain/category.ts');
+  const all = Object.entries(districts).filter(([name]) => /_(GU|SI)$/.test(name)).flatMap(([, items]) => items);
+  const listed = region.groups.flatMap(([, items]) => items);
+  assert.deepEqual([...listed].sort(), [...all].sort());
+  for (const [sido, items] of region.groups) {
+    const labels = items.map(item => region.shortName(sido, item));
+    assert.equal(new Set(labels).size, labels.length);
+  }
+  assert.equal(region.shortName('서울', '강남구'), '강남');
+  assert.equal(region.shortName('서울', '중구'), '중구');
+  assert.equal(region.shortName('부산', '부산 해운대구'), '해운대');
+  assert.equal(region.shortName('경기', '광주시'), '광주시');
+  assert.equal(region.sidoOf('광주시'), '경기'); assert.equal(region.sidoOf('광주 북구'), '광주');
+  let stored = null;
+  global.localStorage = { getItem: () => stored, setItem: (_, value) => { stored = value; } };
+  assert.equal(region.readPortfolioRegion(), null);
+  for (const value of ['', '강남구', '부산 중구', '제주시', '서울', '충북']) {
+    region.savePortfolioRegion(value); assert.equal(region.readPortfolioRegion(), value);
+  }
+  stored = '없는 지역'; assert.equal(region.readPortfolioRegion(), null);
+  delete global.localStorage;
+});
+test('region experiment excludes regional, photo and shop entries', () => {
+  const { isRegionExperimentEntry: eligible } = load('../src/contexts/catalog/ui/v2/useRegionOnboarding.ts', undefined, { './portfolioRegion': {} });
+  const home = 'https://www.themuselab.kr/';
+  assert.equal(eligible(home, home + '?utm_source=x'), true);
+  for (const path of ['?gu=강남구', '?cat=네일', '?photo=1', '?shop=1', 'shop/1.html', 'shop/1'])
+    assert.equal(eligible(home + path, home), false);
 });

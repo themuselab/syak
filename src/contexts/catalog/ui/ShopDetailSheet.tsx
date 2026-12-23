@@ -128,15 +128,8 @@ export function ShopDetailSheet({ shopId, onClose, onReserveClick }: Props) {
             className="icon-button shop-favorite"
             aria-label="즐겨찾기 — 앱에서 열기"
           >
-            <Icon name="star" size={24} />
+            <img src="/v2/heart-outline.svg" width={24} height={24} alt="" />
           </a>
-          <button
-            className="icon-button"
-            aria-label="상세 닫기"
-            onClick={onClose}
-          >
-            <Icon name="close" size={24} />
-          </button>
         </div>
       </header>
       <div
@@ -496,7 +489,7 @@ function BusinessHours({ hours }: { hours: ShopDetail["businessHours"] }) {
     <Info icon="clock">
       <details className="business-hours">
         <summary>
-          <span style={{ color: isOpen ? "#0f9d58" : undefined }}>{label}</span>
+          <span className={isOpen ? "is-open" : undefined}>{label}</span>
           {note && ` · ${note}`} <Icon name="down" size={14} />
         </summary>
         <div>
@@ -540,6 +533,7 @@ function Availability({
             key={d.date}
             role="tab"
             aria-selected={day === i}
+            aria-label={`${d.label} (${d.weekday}) ${d.date.slice(5).replace("-", ".")}`}
             onClick={() => {
               setDay(i);
               usecases.analytics.track({
@@ -551,7 +545,6 @@ function Availability({
             }}
           >
             {d.label} ({d.weekday})
-            <small>{d.date.slice(5).replace("-", ".")}</small>
           </button>
         ))}
       </div>
@@ -560,7 +553,10 @@ function Availability({
       ) : loading ? (
         <p className="availability-empty">예약 시간 확인 중…</p>
       ) : !times.length ? (
-        <p className="availability-empty">현재 확인된 빈자리가 없어요</p>
+        <p className="availability-empty">
+          예약이 모두 마감되었어요
+          {detail.isPartner && <><br />새로운 빈자리가 생기면 알려드릴게요</>}
+        </p>
       ) : (
         <div className="availability-times">
           {times.map((t) =>
@@ -594,7 +590,19 @@ function Availability({
             "https://app.themuselab.kr/shop/" + encodeURIComponent(detail.id)
           }
         >
-          빈자리 알림받기 <Icon name="arrow" size={16} />
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+          </svg>
+          빈자리 알림받기
         </a>
       )}
     </>

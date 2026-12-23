@@ -63,6 +63,9 @@ ol { padding-left:20px }
 .app,.menus li { justify-content:space-between }
 .app-t span { display:block }
 .app-b { padding:10px 14px; font-weight:700; font-size:13px; border-radius:var(--syak-radius) }
+.inquiry { display:grid; justify-items:center; gap:2px; margin-top:28px; padding:18px; text-align:center; font-size:13px; color:var(--quiet); background:var(--syak-panel); border-radius:var(--syak-radius) }
+.inquiry b { font-size:15px; color:var(--syak-text) }
+.inquiry a { display:inline-flex; align-items:center; min-height:44px; font-weight:600 }
 .menus li,.faq dt,footer { border-top:1px solid var(--syak-glass-border); padding:14px 0 }
 .menus b { white-space:nowrap }
 .faq dt { font-weight:700; padding-bottom:2px }

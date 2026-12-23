@@ -1,4 +1,5 @@
 import { OwnerModeButton } from "./OwnerModeButton";
+import { Chevron } from "./Chevron";
 import { useState } from "react";
 import type { PortfolioCard } from "../../domain/portfolio";
 import { portfolioImageUrl } from "../hooks/usePortfolioFeed";
@@ -34,7 +35,7 @@ function BackTitle({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <header className="v2-member-title">
       <button aria-label="마이로 돌아가기" onClick={onBack}>
-        ‹
+        <Chevron back />
       </button>
       <h1>{title}</h1>
     </header>
@@ -215,7 +216,7 @@ export function MyTab(props: MemberTabProps) {
                   <strong>{shop.shopName}</strong>
                   <small>{shop.shopRegion}</small>
                 </span>
-                <span aria-hidden="true">›</span>
+                <Chevron />
               </button>
             ))}
           </div>
@@ -248,7 +249,7 @@ export function MyTab(props: MemberTabProps) {
         <button className="v2-member-row" onClick={props.onNotifications}>
           <Asset name="bell-outline" />
           <span>알림함</span>
-          <span aria-hidden="true">›</span>
+          <Chevron />
         </button>
         <div className="v2-setting-row">
           <span>
@@ -302,7 +303,7 @@ export function MyTab(props: MemberTabProps) {
           </strong>
           <small>{props.member ? "계정 관리" : "로그인 · 회원가입"}</small>
         </span>
-        <span aria-hidden="true">›</span>
+        <Chevron />
       </button>
       <div className="v2-saved-collections">
         <button onClick={() => setPage("photos")}>
@@ -341,13 +342,13 @@ export function MyTab(props: MemberTabProps) {
         <button className="v2-member-row" onClick={() => setPage("payments")}>
           <Asset name="payment" />
           <span>결제 · 환불 내역</span>
-          <span aria-hidden="true">›</span>
+          <Chevron />
         </button>
         {props.member?.id && <OwnerModeButton key={props.member.id} />}
         <button className="v2-member-row" onClick={() => setPage("settings")}>
           <Asset name="bell-outline" />
           <span>알림 설정</span>
-          <span aria-hidden="true">›</span>
+          <Chevron />
         </button>
       </div>
       {props.error && (

@@ -22,4 +22,8 @@
  .consumer-social {backdrop-filter:blur(var(--syak-glass-blur));-webkit-backdrop-filter:blur(var(--syak-glass-blur));}
 }
 @media (min-width:768px){.consumer-auth-content {min-height:min(760px,calc(100dvh - 48px));}.consumer-auth {align-items:center;}}
+/* 앱 빌드(lightningcss)는 두 속성을 함께 쓰면 하나를 지운다. 안드로이드용 표준 속성은 따로 둔다. */
+@supports not (-webkit-backdrop-filter:blur(1px)) {
+ .consumer-social {backdrop-filter:blur(var(--syak-glass-blur));}
+}
 @media (prefers-reduced-transparency:reduce){.consumer-social {background:var(--syak-bg);backdrop-filter:none;-webkit-backdrop-filter:none;}}

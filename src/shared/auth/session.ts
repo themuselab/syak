@@ -29,7 +29,11 @@ export async function authRequest<T>(path:string,init:RequestInit={},retry=true)
 export function ensureSession(force=false):Promise<User|null>{
   if(pending)return pending;
   if(!force&&state.status!=='loading'&&state.status!=='error')return Promise.resolve(state.user);
-  pending=authRequest<User>('/users/me').then(user=>{publish({user,status:'authenticated'});return user;}).catch(error=>{publish({user:null,status:error.status===401?'guest':'error'});return null;}).finally(()=>{pending=null;});
+  pending=authRequest<User>('/users/me').then(user=>{publish({user,status:'authenticated'});return user;}).catch(error=>{
+    // Only a confirmed 401 signs the user out; a network or server failure keeps the known user.
+    if(error.status!==401&&state.user)return state.user;
+    publish({user:null,status:error.status===401?'guest':'error'});return null;
+  }).finally(()=>{pending=null;});
   return pending;
 }
 export function sessionUnavailable(){return state.status==='error';}

@@ -1,141 +1,199 @@
-.v2-region-dialog {
+.v2-region-sheet {
   box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
   color: #f8f9fa;
   background: #212529;
-  border: 1px solid #343a40;
-  border-radius: 24px;
-  padding: 24px;
-  width: min(720px, calc(100% - 32px));
-  max-width: none;
-  height: min(800px, calc(100dvh - 32px));
-  max-height: none;
-  margin: auto;
-  overflow: hidden;
   font-family: inherit;
 }
-.v2-region-dialog[open] {
+.v2-region-sheet[open] {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  animation: v2-region-sheet-in 240ms ease-out;
 }
-.v2-region-dialog::backdrop {
-  background: #000b;
-  backdrop-filter: blur(6px);
+.v2-region-sheet::backdrop {
+  background: #0009;
 }
-.v2-region-dialog header {
+.v2-region-sheet-body {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 32px 0 max(16px, env(safe-area-inset-bottom, 0px), var(--v2-safe-bottom, 0px));
 }
-.v2-region-dialog h1 {
-  margin: 8px 0;
-  font-size: clamp(20px, 3vw, 26px);
-  line-height: 1.4;
+.v2-region-sheet header {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0 56px 20px;
+  text-align: center;
 }
-.v2-region-dialog header span {
-  font-size: 13px;
-}
-.v2-region-dialog p {
-  color: #adb5bd;
-  font-size: 14px;
-  line-height: 1.6;
+.v2-region-sheet h1 {
   margin: 0;
+  font-family: "Pretendard-SemiBold", var(--syak-font, inherit);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  word-break: keep-all;
+  outline: none;
 }
-.v2-region-close {
-  color: #dee2e6;
-  background: #343a40;
+.v2-region-sheet h1 span {
+  color: #e8638c;
+}
+/* One reserved line: the count can arrive late without moving the options. */
+.v2-region-sheet header p {
+  margin: 4px 0 0;
+  min-height: 24px;
+  color: #868e96;
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.v2-region-sheet header strong {
+  font-weight: 700;
+}
+.v2-region-sheet .v2-region-back {
+  position: absolute;
+  top: -8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
-  flex: 0 0 36px;
-  height: 36px;
-  font-size: 24px;
-  cursor: pointer;
+  color: #dee2e6;
+  background: none;
 }
-.v2-region-search {
-  box-sizing: border-box;
-  width: 100%;
-  flex-shrink: 0;
-  border: 1px solid #495057;
-  background: #343a40;
-  color: #f8f9fa;
-  padding: 14px 16px;
-  border-radius: 12px;
-  font: inherit;
-}
-.v2-region-options {
-  flex: 1;
+.v2-region-grid {
+  flex: 1 1 auto;
   min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+  padding: 4px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.v2-region-options section {
-  margin-top: 24px;
-}
-.v2-region-options h2 {
-  font-size: 14px;
-  color: #adb5bd;
-  margin: 0 0 12px;
-}
-.v2-region-options section > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.v2-region-dialog .v2-region-option {
+.v2-region-sheet .v2-region-option {
   box-sizing: border-box;
-  flex: 0 0 88px;
-  width: 88px;
-  min-width: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
   min-height: 40px;
-  border-radius: 24px;
-  padding: 9px 8px;
-  text-align: center;
-  white-space: nowrap;
+  padding: 6px 8px;
   border: 1px solid #495057;
-  background: transparent;
+  border-radius: 24px;
   color: #dee2e6;
-  font: inherit;
+  background: transparent;
   font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
   cursor: pointer;
 }
-.v2-region-dialog .v2-region-option[aria-pressed="true"] {
-  color: #ff8fb3;
-  background: #cf3d7026;
-  border-color: #cf3d70;
+.v2-region-sheet .v2-region-option[aria-pressed="true"],
+.v2-region-sheet .v2-region-option.is-default,
+.v2-region-sheet .v2-region-option:active:not(:disabled) {
+  color: #ffc2d4;
+  background: #d23e6a4d;
+  border-color: #e8638c;
 }
-.v2-region-dialog :focus-visible {
+.v2-region-sheet .v2-region-option.is-soon {
+  grid-column: span 2;
+  justify-self: start;
+  padding: 6px 16px 6px 28px;
+  color: #868e96;
+  border-color: #343a40;
+  cursor: default;
+}
+.v2-region-option small {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #343a40;
+  color: #adb5bd;
+  font-size: 11px;
+  line-height: 16px;
+}
+.v2-region-sheet footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding-top: 8px;
+}
+.v2-region-sheet .v2-region-link {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  color: #f8f9fa;
+  background: none;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v2-region-sheet button:focus-visible {
   outline: 2px solid #ff8fb3;
   outline-offset: 2px;
 }
-.v2-region-dialog footer {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 16px;
-  border-top: 1px solid #343a40;
+@keyframes v2-region-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
 }
-.v2-region-dialog footer .v2-primary {
-  width: 100%;
-  min-height: 48px;
-}
-@media (max-width: 599px) {
-  .v2-region-dialog {
-    width: 100%;
-    height: 100dvh;
-    border: 0;
-    border-radius: 0;
-    padding: max(24px, env(safe-area-inset-top), var(--v2-safe-top, 0px)) 20px
-      max(20px, env(safe-area-inset-bottom), var(--v2-safe-bottom, 0px));
+@media (max-width: 340px) {
+  .v2-region-sheet header {
+    padding-inline: 44px;
+  }
+  .v2-region-sheet h1 {
+    font-size: 18px;
+  }
+  .v2-region-sheet header p {
+    font-size: 14px;
+  }
+  .v2-region-grid {
+    gap: 8px;
+    padding-inline: 16px;
   }
 }
 @media (max-height: 500px) {
-  .v2-region-dialog[open] {
-    gap: 10px;
+  .v2-region-sheet-body {
+    padding-top: 16px;
   }
-  .v2-region-dialog header p,
-  .v2-region-dialog footer p {
-    display: none;
+  .v2-region-sheet header {
+    padding-bottom: 8px;
+  }
+}
+@media (min-width: 760px) and (min-height: 600px) {
+  .v2-region-sheet {
+    inset: 0;
+    height: fit-content;
+    max-height: min(720px, calc(100dvh - 48px));
+    margin: auto;
+    border-radius: 24px;
+  }
+  .v2-region-sheet[open] {
+    animation-name: v2-region-sheet-fade;
+  }
+}
+@keyframes v2-region-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-region-sheet[open] {
+    animation: none;
   }
 }

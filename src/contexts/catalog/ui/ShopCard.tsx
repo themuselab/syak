@@ -54,7 +54,7 @@ export function ShopCard({
           className="icon-button shop-favorite"
           aria-label={shop.name + " 즐겨찾기 — 앱에서 열기"}
         >
-          <Icon name="star" size={24} />
+          <Icon name="heart" size={24} />
         </a>
       </div>
       <button

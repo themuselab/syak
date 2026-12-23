@@ -20,7 +20,7 @@
     const region=(web?params.get('gu'):null)??localStorage.getItem('syak.portfolio.region.v1')??'';
     const category=web?params.get('cat')||'':'';
     const interests=JSON.parse(localStorage.getItem('syak.portfolio.interests')||'[]')
-      .filter(v=>['네일','헤어','반영구'].includes(v)).slice(0,3).join(',');
+      .filter(v=>['네일','헤어'].includes(v)).slice(0,3).join(',');
     const q=new URLSearchParams({category,region,search:'',sort:'recommend',interests,limit:'24'});
     const anchor=localStorage.getItem('syak.portfolio.anchor');
     if(!region&&anchor)q.set('anchorShop',anchor);
