@@ -11,6 +11,10 @@ on:
         description: "이번 런 처리량(기본 200)"
         required: false
         default: "200"
+      shop_ids:
+        description: "특정 샵만 갱신(네이버 플레이스 ID, 쉼표 구분). 비우면 평소 순서"
+        required: false
+        default: ""
 
 concurrency:
   group: price-sync
@@ -30,5 +34,6 @@ jobs:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           PRICE_BATCH: ${{ github.event.inputs.batch || '200' }}
+          SHOP_IDS: ${{ github.event.inputs.shop_ids }}
           BUDGET_SEC: "600"
         run: python scraper/price_sync.py
