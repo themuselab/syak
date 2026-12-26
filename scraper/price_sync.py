@@ -39,6 +39,8 @@ BUDGET_SEC = int(ENV.get("BUDGET_SEC", "600"))  # 10분 (job timeout보다 짧�
 # 러너 여러 대가 같은 큐(가장 오래된 순)를 받아 번갈아 나눠 갖는다(PART번째, PARTS대).
 PART = int(ENV.get("PART", "0"))
 PARTS = int(ENV.get("PARTS", "1"))
+# 정정 요청처럼 특정 샵만 바로 갱신할 때: 쉼표로 구분한 샵 ID(비우면 평소 순서)
+SHOP_IDS = [s.strip() for s in ENV.get("SHOP_IDS", "").split(",") if s.strip()]
 REVIEWS_MAX = 10
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -89,6 +91,18 @@ def parse_won(s):
         return None
     d = re.sub(r"[^\d]", "", str(s))
     return int(d) if d else None
+
+
+def parse_menu(v):
+    """네이버 Menu → 저장용. "상담"·"6만~7만" 같은 값은 숫자로 만들지 않고 priceText로만 남긴다."""
+    text = str(v.get("price") or "").strip()
+    price = int(re.sub(r"[^0-9]", "", text)) if re.fullmatch(r"[0-9][0-9,]*\s*원?", text) else None
+    if price is not None and price > 2_000_000:
+        price = None
+    out = {"name": v["name"], "price": price, "recommend": bool(v.get("recommend"))}
+    if text:
+        out["priceText"] = text
+    return out
 
 
 def api(method, path, payload=None, tries=4):
@@ -233,6 +247,16 @@ def parse_rating(obj):
     return None
 
 
+def parse_review_count(obj, shop_id):
+    """방문자 리뷰 수. 못 읽으면 None(기존 값 보존)."""
+    for v in obj.values():
+        if (isinstance(v, dict) and v.get("__typename") == "PlaceDetailBase"
+                and str(v.get("id")) == str(shop_id)):
+            n = str(v.get("visitorReviewsTotal") if v.get("visitorReviewsTotal") is not None else "").replace(",", "")
+            return int(n) if re.fullmatch(r"[0-9]+", n) else None
+    return None
+
+
 def parse_source_category(obj, shop_id):
     for v in obj.values():
         if (isinstance(v, dict) and v.get("__typename") == "PlaceDetailBase"
@@ -247,13 +271,14 @@ def fetch_place(shop_id,budget=None):
     obj = fetch_state(f"https://pcmap.place.naver.com/place/{shop_id}/home",budget)
     if obj is None:
         return None
-    menus = []
+    menus, saved = [], []
     for v in obj.values():
         if isinstance(v, dict) and v.get("__typename") == "Menu" and v.get("name"):
+            saved.append(parse_menu(v))
             menus.append({"name": v.get("name"), "price": parse_won(v.get("price")),
                           "recommend": v.get("recommend"), "priceType": v.get("priceType")})
     # menus [] 이면 메뉴 없는 샵(정상) → 도장 찍고 미정 처리
-    return {"menus": menus, "hours": parse_hours(obj), "rating": parse_rating(obj),
+    return {"menus": menus, "saved_menus": saved, "review_count": parse_review_count(obj, shop_id), "hours": parse_hours(obj), "rating": parse_rating(obj),
             **parse_source_category(obj, shop_id)}
 
 
@@ -292,6 +317,10 @@ def fetch_one(t,budget=None):
 
 def load_targets():
     """가장 오래 안 본 샵부터 BATCH개 (never-synced 우선). detail 있는 샵만. (RDS)"""
+    if SHOP_IDS:
+        # 이전 백엔드는 ids를 무시한다 → 요청한 샵만 남긴다.
+        found = api("GET", f"/internal/shops/price-targets?limit={len(SHOP_IDS)}&ids={','.join(SHOP_IDS)}").get("targets", [])
+        return [t for t in found if str(t["id"]) in SHOP_IDS]
     out = api("GET", f"/internal/shops/price-targets?limit={BATCH * PARTS}").get("targets", [])
     return out[PART::PARTS]
 
@@ -323,6 +352,10 @@ def main():
         if place.get("sourceCategory"):
             d["sourceCategory"] = place["sourceCategory"]
             d["sourceCategoryCodeList"] = place.get("sourceCategoryCodeList") or []
+        if place["saved_menus"]:  # 빈 목록이면 기존 메뉴를 지우지 않는다
+            d["menus"] = place["saved_menus"]
+        if place["review_count"] is not None:
+            d["reviewCount"] = place["review_count"]
         if place["hours"]:
             d["businessHours"] = place["hours"]
         if place["rating"]:
@@ -340,12 +373,12 @@ def main():
         if p is not None:
             updates.append({"id": t["id"], "min_price": p, "price_tier": tr, "price_synced_at": now_iso})
 
-    # 갱신 (min_price/price_tier + 도장). detail.menus는 v2에서 별도 갱신 예정.
+    # 갱신 (min_price/price_tier + 도장).
     up = 0
     for i in range(0, len(updates), 500):
         r = api("POST", "/internal/shops/prices", {"rows": updates[i:i+500]})
         up += r.get("updated", len(updates[i:i+500]))
-    # 영업시간·평점·리뷰 → detail (보낸 키만 합침)
+    # 메뉴·리뷰 수·영업시간·평점·리뷰 → detail (보낸 키만 합침)
     dup = 0
     for i in range(0, len(details), 100):
         try:
