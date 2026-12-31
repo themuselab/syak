@@ -167,6 +167,28 @@ test('indexers skip tracking and experiment initialization, regular browsers rem
   }
 });
 
+test('automated visits send nothing; phones, Mac, Windows and ChromeOS still do', () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const { createAnalyticsDelivery } = load('../src/shared/platform/analytics-delivery.ts');
+  const sent = navigator => {
+    Object.defineProperty(globalThis, 'navigator', { value: navigator, configurable: true });
+    browser(); let count = 0;
+    createAnalyticsDelivery({ deviceId: 'd', onEvent: () => count++ }).send('gallery_view', {});
+    return count;
+  };
+  const chrome = os => ({ userAgent: `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36`, webdriver: false });
+  try {
+    for (const os of ['X11; Linux x86_64', 'X11; Ubuntu; Linux x86_64']) assert.equal(sent(chrome(os)), 0, os);
+    assert.equal(sent({ ...chrome('Macintosh; Intel Mac OS X 10_15_7'), webdriver: true }), 0);
+    assert.equal(sent({ userAgent: 'HeadlessChrome/140.0' }), 0);
+    assert.equal(sent({ userAgent: 'Googlebot/2.1' }), 0);
+    for (const os of ['Linux; Android 10; K', 'Linux; Android 15; SM-S928N; wv', 'iPhone; CPU iPhone OS 18_0 like Mac OS X', 'Macintosh; Intel Mac OS X 10_15_7', 'Windows NT 10.0; Win64; x64', 'X11; CrOS x86_64 14541.0.0']) assert.equal(sent(chrome(os)), 1, os);
+    assert.equal(sent({}), 1); // native runtimes have no userAgent
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'navigator', saved); else delete globalThis.navigator;
+  }
+});
+
 function loadRegion() {
   const districts = load('../src/shared/domain/category.ts');
   return load('../src/contexts/catalog/ui/v2/portfolioRegion.ts', undefined, { '../../../../shared/domain/category': districts });
