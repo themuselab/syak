@@ -7,15 +7,21 @@ export function isIndexingAgent(ua: string) {
   return /(?:^|[\s(;])(?:meta-webindexer|meta-externalagent|meta-externalfetcher|facebookexternalhit|Googlebot(?:-\w+)?|Google-InspectionTool|AdsBot-Google|Yeti|bingbot|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Bytespider|AhrefsBot|SemrushBot|Twitterbot|Slackbot|Discordbot)(?=[\s/;)]|$)/i.test(ua);
 }
 
-/** Automated visits must not enter an experiment. Event delivery is not affected. */
+/** Desktop Linux only (Android and ChromeOS excluded). Since 2026-12-15 an undeclared crawler with this UA has made most of the traffic. */
+function isDesktopLinux(ua: string) {
+  return /X11;(?: \w+;)? Linux/i.test(ua) && !/Android|CrOS/i.test(ua);
+}
+
+/** Automated visits neither enter an experiment nor send events. The page itself is unchanged. */
 export function isAutomatedVisit() {
   if (typeof navigator === 'undefined') return false;
-  return navigator.webdriver === true || isIndexingAgent(navigator.userAgent) || /HeadlessChrome|Lighthouse/i.test(navigator.userAgent);
+  const ua = navigator.userAgent ?? '';
+  return navigator.webdriver === true || isIndexingAgent(ua) || isDesktopLinux(ua) || /HeadlessChrome|Lighthouse/i.test(ua);
 }
 
 /** One delivery owner per destination. GTM must not resend direct GA events. */
 export function createAnalyticsDelivery(options: Options) {
-  const skip = typeof navigator !== 'undefined' && isIndexingAgent(navigator.userAgent);
+  const skip = isAutomatedVisit();
   let userId: string | undefined;
   let deviceId = options.deviceId;
   let pending = 0;

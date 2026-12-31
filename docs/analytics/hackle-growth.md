@@ -38,7 +38,7 @@ Muse Lab(118110)의 현재 표시 플랜 **그로스 해킹**에서 A/B 실험 `
 
 - 저장된 지역이 없고 지역을 고르거나 건너뛴 적이 없는 기기의 홈 진입. `?gu=`·`?cat=`·`?photo=`·`?shop=`·`/shop/` 진입은 제외.
 - 화면이 보이는 상태(백그라운드 탭은 보일 때 시작), localStorage 사용 가능.
-- 자동 접속 제외: `isIndexingAgent`(검색·AI 봇), `navigator.webdriver`, HeadlessChrome·Lighthouse. UA를 숨긴 자동 접속은 남을 수 있다.
+- 자동 접속 제외: `isIndexingAgent`(검색·AI 봇), `navigator.webdriver`, HeadlessChrome·Lighthouse. 2026-12-31부터 데스크톱 리눅스(Android·ChromeOS 제외)도 자동 접속으로 본다. 같은 기준으로 일반 이벤트도 보내지 않으므로, 리눅스 PC를 쓰는 실제 방문자도 통계에서 빠지고 이 날짜 전후의 노출·방문 수는 바로 비교할 수 없다. 다른 UA로 위장한 자동 접속은 남을 수 있다.
 - 스크롤·탭 여부로는 거르지 않는다. 배정 전에 조작을 시작한 기기도 A/B 모두 노출로 센다. B라도 그때는 시트를 띄우지 않고 다음 진입에 띄운다. **배정 기준(ITT)** 으로 비교하고, 시트를 본 기기만 골라 비교하지 않는다.
 
 ### 지표
