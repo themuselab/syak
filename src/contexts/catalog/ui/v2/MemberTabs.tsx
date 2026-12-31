@@ -299,7 +299,9 @@ export function MyTab(props: MemberTabProps) {
           <strong>
             {props.loading
               ? "불러오는 중…"
-              : props.member?.nickname || "로그인하고 샥을 이용해보세요"}
+              : props.member
+                ? props.member.nickname || "닉네임을 설정해 주세요"
+                : "로그인하고 샥을 이용해보세요"}
           </strong>
           <small>{props.member ? "계정 관리" : "로그인 · 회원가입"}</small>
         </span>
