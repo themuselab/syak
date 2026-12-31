@@ -167,7 +167,7 @@ export function MyTab(props: MemberTabProps) {
         </p>
         {props.saved.length ? (
           <div className="v2-saved-grid">
-            <PortfolioGrid items={props.saved} onSelect={props.onPhoto} />
+            <PortfolioGrid surface="saved" items={props.saved} onSelect={props.onPhoto} />
           </div>
         ) : (
           <Empty

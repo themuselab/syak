@@ -23,6 +23,8 @@
 | 카드·지도 선택 | card_click, map_pin_click | shop_select | shop_id, source; 웹 shop_type |
 | 필터·정렬 | filter_open, filter_apply, filter_reset, region_open, region_select, collection_click, custom_find_open, custom_find_apply | category_select, sort_change, filter_apply, filter_reset, neighborhood_set | category, action, filter, source |
 | 지역 온보딩 시트 | region_onboarding_view, region_onboarding_select, region_onboarding_skip | 동일 | source=auto/button, variation, sido, gu, step, applied, method; [실험 문서](hackle-growth.md) |
+| 피드 사진 노출·선택 (v2) | impression, card_click | 동일 | photo_id, shop_id, surface=feed/related/saved, position(1부터) |
+| 사진 상세 체류 (v2) | gallery_close | 동일 | ms(화면이 보인 시간; 가려지면 나눠 보내므로 합산), photo_id, shop_id |
 | 사진 상세 열기 (v2) | gallery_view | gallery_view | ui_version=v2, photo_id, shop_id, shop_type |
 | 상세 방문 | shop_view | shop_view | shop_id, shop_type, is_partner, 카테고리·지역; 성공한 상세 데이터 기준 |
 | 상세 탐색 | gallery_view, menu_view, review_view, detail_close | shop_section_view, slot_list_view | section, day, slot_count, trigger, ms |

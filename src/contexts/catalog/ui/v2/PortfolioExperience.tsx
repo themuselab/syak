@@ -13,7 +13,7 @@ import { memberRequest } from "./memberRequest";
 import { useSavedDesigns } from "./useSavedDesigns";
 import { PortfolioSearch } from "./PortfolioSearch";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { photoProperties, usePortfolioAnalytics } from '../../../../shared/consumer/portfolioAnalytics';
+import { photoProperties, usePortfolioAnalytics, type PhotoPlace } from '../../../../shared/consumer/portfolioAnalytics';
 import { decideRegionOnboarding, regionExperimentKey, trackPortfolio } from '../../../../shared/platform/portfolio-tracking';
 import type { PortfolioCard, PortfolioFilters } from "../../domain/portfolio";
 import {
@@ -133,6 +133,7 @@ function PhotoDetail({
         </button>
         <h3>이 샵의 다른 디자인</h3>
         <PortfolioGrid
+          surface="related"
           items={related.items.filter((x) => x.id !== card.id)}
           onSelect={onSelect}
         />
@@ -266,8 +267,8 @@ export default function PortfolioExperience() {
     );
     return () => clearTimeout(timer);
   }, [draft]);
-  function selectPhoto(card: PortfolioCard) {
-    trackPortfolio('card_click', { ...photoProperties(card), section: '사진 카드 선택' });
+  function selectPhoto(card: PortfolioCard, place?: PhotoPlace) {
+    trackPortfolio('card_click', { ...photoProperties(card), ...place, section: '사진 카드 선택' });
     rememberPortfolioCategory(card.category, card.shopId);
     setPhoto(card);
   }
@@ -474,7 +475,7 @@ export default function PortfolioExperience() {
                   ))}
                 </div>
               ) : (
-                <PortfolioGrid feedAds items={feed.items} onSelect={selectPhoto} />
+                <PortfolioGrid feedAds surface="feed" items={feed.items} onSelect={selectPhoto} />
               )}
               {!feed.loading && !feed.error && !feed.items.length && (
                 <div className="v2-empty">
