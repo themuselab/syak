@@ -10,6 +10,9 @@ test('KST date rollover and SYAK-only totals', () => {
   assert.match(text,/400원/);
   assert.match(text,/44회/);
 });
+test('app home feed units share one line', () => {
+  assert.match(message({...row,adunitId:'DAN-4J38qNixX4S0dAPK'},{...row,adunitId:'DAN-cVMMelCE7GnoNB5x'}), /앱 홈 피드  400원/);
+});
 test('missing data is not zero and duplicates are rejected', () => {
   assert.match(message(),/집계 대기/);
   assert.match(message({...row,profit:0}),/0원/);

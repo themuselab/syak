@@ -7,6 +7,8 @@ const placements = new Map([
   ['DAN-K6ZvADhJd7u8Obn1', '웹 피드'],
   ['DAN-KpVM7N1Q6W5UbCgY', '지역 페이지'],
   ['DAN-9WbUJwt1A9W2rDKt', 'iOS 검색'],
+  ['DAN-4J38qNixX4S0dAPK', '앱 홈 피드'],
+  ['DAN-cVMMelCE7GnoNB5x', '앱 홈 피드'],
 ]);
 
 export function dates(now = Date.now()) {
