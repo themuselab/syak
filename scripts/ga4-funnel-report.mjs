@@ -1,8 +1,16 @@
 // GA is the only behavioral source. No internal DB counts or estimated reservations.
 export const ROLLOUT = '2026-12-10';
 export const CONSUMER_HOSTS = ['themuselab.kr', 'www.themuselab.kr', 'app.themuselab.kr'];
+const exact = (fieldName, value) => ({ filter: { fieldName, stringFilter: { matchType: 'EXACT', value } } });
+// Since 2026-12-31 a crawler with this exact profile has sent thousands of zero-second visits a day.
+// Every condition must match, so Korean visitors and other visitors from these countries stay in the report.
+export const crawlerProfile = { andGroup: { expressions: [
+  { filter: { fieldName: 'countryId', inListFilter: { values: ['SG', 'CN'] } } },
+  exact('operatingSystem', 'Windows'), exact('browser', 'Chrome'), exact('screenResolution', '1920x1080'),
+] } };
 export const consumerFilter = { andGroup: { expressions: [
   { filter: { fieldName: 'hostName', inListFilter: { values: CONSUMER_HOSTS } } },
+  { notExpression: crawlerProfile },
   { notExpression: { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'EXACT', value: 'internal_qa' } } } },
 ] } };
 export function reportRange(now = new Date(), includeToday = false) {
