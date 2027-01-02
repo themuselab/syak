@@ -311,7 +311,7 @@ export default function PortfolioExperience() {
           if (tab === "home" && e.target === e.currentTarget) homeTop.current = e.currentTarget.scrollTop;
         }}
       >
-        <aside className="consumer-app-banner"><span>마음에 드는 디자인을 샥 앱에서도 만나보세요</span><a href={appLink.url} target="_blank" rel="noopener noreferrer">{appLink.store==='web'?'앱 둘러보기':'앱 설치'}</a></aside>
+        <aside className="consumer-app-banner"><span>마음에 드는 디자인을 샥 앱에서도 만나보세요</span><a href={appLink.url} target="_blank" rel="noopener noreferrer" onClick={() => usecases.analytics.track({ event: 'app_open_click', placement: 'top_banner', store: appLink.store })}>{appLink.store==='web'?'앱 둘러보기':'앱 설치'}</a></aside>
         {tab === "home" && (
           <header className="v2-header">
             <div className="v2-brand">
