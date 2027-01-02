@@ -38,3 +38,9 @@ test('pre-rollout skips API; a failed funnel remains unavailable rather than zer
   assert.ok(svg.includes('조회 실패 — 0명 아님'));
   assert.ok(!svg.includes('NaN'));
 });
+test('crawler exclusion needs every condition, so Korean desktop visitors are kept',()=>{
+  const {dimensionFilter}=funnelRequest(FUNNELS[0],reportRange(new Date('2027-01-02')));
+  const conditions=dimensionFilter.andGroup.expressions.find(e=>e.notExpression?.andGroup).notExpression.andGroup.expressions;
+  assert.deepEqual(conditions.map(c=>[c.filter.fieldName,c.filter.inListFilter?.values ?? c.filter.stringFilter.value]),
+    [['countryId',['SG','CN']],['operatingSystem','Windows'],['browser','Chrome'],['screenResolution','1920x1080']]);
+});
